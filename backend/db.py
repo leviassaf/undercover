@@ -71,7 +71,9 @@ def payout_approval_limit() -> float:
 
 def connect() -> sqlite3.Connection:
     """Open the database named by UNDERCOVER_DB, or the default file."""
-    conn = sqlite3.connect(os.getenv("UNDERCOVER_DB") or DEFAULT_DB)
+    conn = sqlite3.connect(
+        os.getenv("UNDERCOVER_DB") or DEFAULT_DB, check_same_thread=False
+    )
     conn.row_factory = sqlite3.Row
     return conn
 

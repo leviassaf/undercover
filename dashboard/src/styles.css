@@ -199,3 +199,99 @@ tbody tr:nth-child(even) {
   background: var(--sea-green);
   color: var(--midnight);
 }
+
+.muted {
+  color: var(--muted);
+}
+
+.alert {
+  color: var(--raspberry);
+  font-weight: 600;
+}
+
+.spaced {
+  margin-top: 1.25rem;
+}
+
+ul,
+ol {
+  padding-left: 1.2rem;
+}
+
+li {
+  margin-bottom: 0.5rem;
+}
+
+.steps {
+  list-style: none;
+  padding: 0;
+}
+
+.steps pre,
+.doc {
+  margin: 0.25rem 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 14rem;
+  overflow: auto;
+  background: var(--page);
+  border-radius: 0.6rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.doc {
+  max-height: none;
+  font-family: inherit;
+}
+
+.step-kind {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.step-tool_call {
+  background: var(--cerulean);
+  color: #ffffff;
+}
+
+.step-tool_result {
+  background: var(--marigold);
+  color: var(--midnight);
+}
+
+.step-message {
+  background: var(--sea-green);
+  color: var(--midnight);
+}
+
+.signoff {
+  margin-top: 1rem;
+}
+
+button,
+select {
+  font: inherit;
+  padding: 0.45rem 0.9rem;
+  border-radius: 0.6rem;
+  border: 0;
+}
+
+select {
+  background: var(--page);
+  color: var(--ink);
+}
+
+button:not(.tile) {
+  background: var(--sea-green);
+  color: var(--midnight);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

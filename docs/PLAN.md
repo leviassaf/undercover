@@ -116,14 +116,14 @@ Success criteria:
 
 Success criteria:
 
-- [ ] `npm run check:ts` passes with at least 80% coverage.
-- [ ] Vitest tests check: the claim page shows story, items and documents; a decided claim shows decision, payout, reason and section; an `awaiting_sign_off` claim shows the sign-off panel and a decided claim does not; choosing a handler and clicking the button posts to `/api/claims/<id>/sign-off`; steps render in order; the instructions page shows the fetched text and offers no way to edit it.
-- [ ] In the browser, `#/claims/CLM-1001` shows the full claim with $420.00 as the amount claimed, the Premium policy and the earlier claim CLM-0412.
-- [ ] Using `curl.exe`, put a claim through start, three steps and an approval of $1,250.00. The browser shows the steps appear on the open claim page without a reload, then the "Waiting for sign-off" state, the decision and reasons, and a note that payment is on hold.
-- [ ] Signing off as Dana Whitfield in the browser changes the claim to "Decided" and shows the payment of $1,250.00. The queue shows the same.
-- [ ] `#/instructions` shows the agent's instructions, and there are no inputs or buttons that change them.
-- [ ] A screenshot of each page in light and dark mode is checked against the brand. No console errors.
-- [ ] Delete `backend/undercover.db` afterwards.
+- [x] `npm run check:ts` passes with at least 80% coverage.
+- [x] Vitest tests check: the claim page shows story, items and documents; a decided claim shows decision, payout, reason and section; an `awaiting_sign_off` claim shows the sign-off panel and a decided claim does not; choosing a handler and clicking the button posts to `/api/claims/<id>/sign-off`; steps render in order; the instructions page shows the fetched text and offers no way to edit it.
+- [x] In the browser, `#/claims/CLM-1001` shows the full claim with $420.00 as the amount claimed, the Premium policy and the earlier claim CLM-0412.
+- [x] Using `curl.exe`, put a claim through start, three steps and an approval of $1,250.00. The browser shows the steps appear on the open claim page without a reload, then the "Waiting for sign-off" state, the decision and reasons, and a note that payment is on hold.
+- [x] Signing off as Dana Whitfield in the browser changes the claim to "Decided" and shows the payment of $1,250.00. The queue shows the same.
+- [x] `#/instructions` shows the agent's instructions, and there are no inputs or buttons that change them.
+- [x] A screenshot of each page in light and dark mode is checked against the brand. No console errors.
+- [x] Delete `backend/undercover.db` afterwards.
 
 ## Phase 6: End-to-end tests, docs and the final check
 

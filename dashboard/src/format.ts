@@ -5,6 +5,12 @@ const dollars = new Intl.NumberFormat("en-US", {
   currency: "USD",
 });
 
+export const when = (iso: string) =>
+  new Date(iso).toLocaleString("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+
 export const money = (amount: number) => dollars.format(amount);
 
 export const STATUS_LABELS: Record<Status, string> = {

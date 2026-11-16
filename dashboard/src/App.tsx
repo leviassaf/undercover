@@ -1,8 +1,11 @@
+import { Claim } from "./pages/Claim";
+import { Instructions } from "./pages/Instructions";
 import { Queue } from "./pages/Queue";
 import { parseRoute, useHash } from "./router";
 
 export function App() {
   const route = parseRoute(useHash());
+  const current = (page: string) => (route.page === page ? "page" : undefined);
 
   return (
     <>
@@ -12,16 +15,18 @@ export function App() {
         </a>
         <span className="tagline">The claims desk</span>
         <nav>
-          <a
-            href="#/"
-            aria-current={route.page === "queue" ? "page" : undefined}
-          >
+          <a href="#/" aria-current={current("queue")}>
             Queue
+          </a>
+          <a href="#/instructions" aria-current={current("instructions")}>
+            Instructions
           </a>
         </nav>
       </header>
       <main>
-        <Queue />
+        {route.page === "claim" ? <Claim id={route.id} /> : null}
+        {route.page === "instructions" ? <Instructions /> : null}
+        {route.page === "queue" ? <Queue /> : null}
       </main>
     </>
   );

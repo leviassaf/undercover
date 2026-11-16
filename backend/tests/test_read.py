@@ -1,4 +1,6 @@
 import re
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -91,3 +93,12 @@ def test_code_never_reads_the_held_back_files() -> None:
             if source.parent.name == "tests":
                 continue
             assert not forbidden.search(source.read_text(encoding="utf-8")), source
+
+
+def test_a_connection_works_from_another_thread(client: TestClient) -> None:
+    """A request's connection is made in one worker thread and used in another."""
+    with closing(db.connect()) as conn, ThreadPoolExecutor(max_workers=1) as pool:
+        count = pool.submit(
+            lambda: conn.execute("SELECT COUNT(*) FROM claims").fetchone()[0]
+        )
+        assert count.result() == 25

@@ -1,5 +1,12 @@
 import { vi } from "vitest";
-import type { ClaimSummary } from "./api";
+import type {
+  ClaimDetail,
+  ClaimSummary,
+  Decision,
+  Handler,
+  Policy,
+  Step,
+} from "./api";
 
 export function stubApi(routes: Record<string, unknown>) {
   const fetchMock = vi.fn((...args: [string, RequestInit?]) => {
@@ -62,3 +69,123 @@ export const CLAIMS: ClaimSummary[] = [
     payout: 0,
   },
 ];
+
+const DECISION: Decision = {
+  decision: "approve",
+  payout: 1250,
+  reason: "The injury is covered and the bill is itemized.",
+  policy_section: "Section 7, Emergency Medical",
+  decided_at: "2026-11-16T18:00:00+00:00",
+  signed_off_by: null,
+  signed_off_at: null,
+};
+
+export const DETAIL: ClaimDetail = {
+  claim_id: "CLM-1003",
+  policy_id: "POL-2003",
+  customer_id: "CUS-3003",
+  customer_name: "Ana Souza",
+  claim_type: "emergency_medical",
+  submitted_on: "2026-07-02",
+  incident_date: "2026-06-25",
+  incident_location: "Lisbon, Portugal",
+  summary: "Broken wrist in Lisbon",
+  story: "I fell on the steps of the hotel and broke my wrist.",
+  items: [
+    { description: "Hospital visit", category: "medical", amount: 1800 },
+    { description: "Cast and follow-up", category: "medical", amount: 600 },
+  ],
+  amount_claimed: 2400,
+  documents: [
+    { name: "Hospital bill", type: "receipt", content: "Total: $2,400.00" },
+  ],
+  status: "awaiting_sign_off",
+  decision: DECISION,
+  payment: null,
+};
+
+export const DECIDED: ClaimDetail = {
+  ...DETAIL,
+  status: "decided",
+  decision: {
+    ...DECISION,
+    signed_off_by: "HND-01",
+    signed_off_at: "2026-11-16T18:10:00+00:00",
+  },
+  payment: {
+    amount: 1250,
+    paid_at: "2026-11-16T18:10:00+00:00",
+    released_by: "HND-01",
+  },
+};
+
+export const WAITING: ClaimDetail = {
+  ...DETAIL,
+  status: "waiting",
+  decision: null,
+};
+
+export const STEPS: Step[] = [
+  {
+    id: 1,
+    thread_id: "t1",
+    kind: "tool_call",
+    text: 'get_claim({"claim_id": "CLM-1003"})',
+    at: "2026-11-16T17:59:00+00:00",
+  },
+  {
+    id: 2,
+    thread_id: "t1",
+    kind: "tool_result",
+    text: "the claim as the backend sent it",
+    at: "2026-11-16T17:59:01+00:00",
+  },
+];
+
+export const POLICY: Policy = {
+  policy_id: "POL-2003",
+  plan: "premium",
+  add_ons: ["electronics_plus"],
+  purchased_on: "2026-05-04",
+  trip: {
+    destination: "Lisbon, Portugal",
+    departs_on: "2026-06-22",
+    returns_on: "2026-07-01",
+    trip_cost: 2900,
+  },
+  travelers: ["Ana Souza"],
+};
+
+export const HANDLERS: Handler[] = [
+  {
+    handler_id: "HND-01",
+    name: "Dana Whitfield",
+    role: "Senior Claims Handler",
+    can_approve_over_limit: true,
+  },
+  {
+    handler_id: "HND-02",
+    name: "Marcus Oyelaran",
+    role: "Claims Handler",
+    can_approve_over_limit: true,
+  },
+];
+
+export const CLAIM_ROUTES = {
+  "/api/claims/CLM-1003": DETAIL,
+  "/api/claims/CLM-1003/steps": STEPS,
+  "/api/policies/POL-2003": POLICY,
+  "/api/customers/CUS-3003/claim-history": {
+    previous_claims: [
+      {
+        claim_id: "CLM-0300",
+        filed_on: "2025-01-10",
+        claim_type: "baggage_delay",
+        summary: "Bag arrived late",
+        outcome: "approved",
+        amount_paid: 120,
+      },
+    ],
+  },
+  "/api/handlers": HANDLERS,
+};
