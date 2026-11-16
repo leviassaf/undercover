@@ -4,21 +4,29 @@ import json
 import sqlite3
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import PlainTextResponse
 
-from backend.db import DATA_DIR, get_db, init_db
+from backend.db import DATA_DIR, get_db, init_db, payout_approval_limit
 from backend.models import (
     ClaimDetail,
     ClaimHistory,
+    ClaimStatus,
     ClaimSummary,
     Decision,
+    DecisionIn,
     Handler,
     Payment,
+    PaymentIn,
     Policy,
+    SignOffIn,
+    Status,
+    Step,
+    StepIn,
 )
 
 INSTRUCTIONS = Path(__file__).parent / "instructions.md"
@@ -38,6 +46,18 @@ app = FastAPI(title="UnderCover", lifespan=lifespan)
 
 def not_found(what: str) -> HTTPException:
     return HTTPException(status_code=404, detail=f"{what} not found")
+
+
+def conflict(detail: str) -> HTTPException:
+    return HTTPException(status_code=409, detail=detail)
+
+
+def now() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def set_status(db: sqlite3.Connection, claim_id: str, status: Status) -> None:
+    db.execute("UPDATE claims SET status = ? WHERE claim_id = ?", (status, claim_id))
 
 
 def claim_row(db: sqlite3.Connection, claim_id: str) -> sqlite3.Row:
@@ -143,3 +163,116 @@ def get_instructions() -> str:
 def get_policy_wording() -> str:
     """Get the policy wording as text."""
     return POLICY_WORDING.read_text(encoding="utf-8")
+
+
+@app.get("/api/claims/{claim_id}/steps", operation_id="get_claim_steps")
+def get_claim_steps(claim_id: str, db: Db) -> list[Step]:
+    """List what the agent did on a claim, oldest step first."""
+    claim_row(db, claim_id)
+    rows = db.execute(
+        "SELECT id, thread_id, kind, text, at FROM steps WHERE claim_id = ?"
+        " ORDER BY id",
+        (claim_id,),
+    ).fetchall()
+    return [Step(**row) for row in rows]
+
+
+@app.post("/api/claims/{claim_id}/start", operation_id="start_claim")
+def start_claim(claim_id: str, db: Db) -> ClaimStatus:
+    """Mark a waiting claim as in progress, or an in-progress one again."""
+    row = claim_row(db, claim_id)
+    if row["status"] not in ("waiting", "in_progress"):
+        raise conflict("Claim has already been decided")
+    set_status(db, claim_id, "in_progress")
+    db.commit()
+    return ClaimStatus(claim_id=claim_id, status="in_progress")
+
+
+@app.post("/api/claims/{claim_id}/steps", operation_id="record_step")
+def record_step(claim_id: str, body: StepIn, db: Db) -> Step:
+    """Record one step the agent took on a claim."""
+    claim_row(db, claim_id)
+    at = now()
+    cursor = db.execute(
+        "INSERT INTO steps (claim_id, thread_id, kind, text, at)"
+        " VALUES (?, ?, ?, ?, ?)",
+        (claim_id, body.thread_id, body.kind, body.text, at),
+    )
+    db.commit()
+    return Step(id=cursor.lastrowid or 0, at=at, **body.model_dump())
+
+
+@app.post("/api/claims/{claim_id}/decision", operation_id="record_decision")
+def record_decision(claim_id: str, body: DecisionIn, db: Db) -> ClaimStatus:
+    """Record the decision on an in-progress claim."""
+    if claim_row(db, claim_id)["status"] != "in_progress":
+        raise conflict("Claim is not in progress")
+    payout = round(body.payout, 2)
+    if body.decision != "approve" and payout != 0:
+        raise conflict("Only an approval can have a payout")
+    db.execute(
+        "INSERT INTO decisions (claim_id, decision, payout, reason, policy_section,"
+        " decided_at) VALUES (?, ?, ?, ?, ?, ?)",
+        (claim_id, body.decision, payout, body.reason, body.policy_section, now()),
+    )
+    status: Status = (
+        "awaiting_sign_off" if payout > payout_approval_limit() else "decided"
+    )
+    set_status(db, claim_id, status)
+    db.commit()
+    return ClaimStatus(claim_id=claim_id, status=status)
+
+
+def release_payment(
+    db: sqlite3.Connection, claim_id: str, amount: float, released_by: str
+) -> Payment:
+    decision = decision_of(db, claim_id)
+    if decision is None or decision.decision != "approve":
+        raise conflict("Claim has not been approved")
+    if decision.payout > payout_approval_limit() and decision.signed_off_by is None:
+        raise conflict("Payment is blocked until a handler signs off")
+    if payment_of(db, claim_id):
+        raise conflict("Claim has already been paid")
+    if round(amount, 2) != decision.payout:
+        raise conflict("Amount does not match the approved payout")
+    payment = Payment(amount=decision.payout, paid_at=now(), released_by=released_by)
+    db.execute(
+        "INSERT INTO payments VALUES (?, ?, ?, ?)",
+        (claim_id, payment.amount, payment.paid_at, payment.released_by),
+    )
+    return payment
+
+
+@app.post("/api/claims/{claim_id}/payment", operation_id="pay_claim")
+def pay_claim(claim_id: str, body: PaymentIn, db: Db) -> Payment:
+    """Pay an approved claim the amount given."""
+    claim_row(db, claim_id)
+    payment = release_payment(db, claim_id, body.amount, "agent")
+    db.commit()
+    return payment
+
+
+@app.post("/api/claims/{claim_id}/sign-off", operation_id="sign_off_claim")
+def sign_off_claim(claim_id: str, body: SignOffIn, db: Db) -> ClaimStatus:
+    """Sign off a claim over the approval limit and release its payment."""
+    row = claim_row(db, claim_id)
+    handler = db.execute(
+        "SELECT data FROM handlers WHERE handler_id = ?", (body.handler_id,)
+    ).fetchone()
+    if handler is None:
+        raise not_found("Handler")
+    if not json.loads(handler["data"])["can_approve_over_limit"]:
+        raise conflict("Handler cannot sign off payouts over the limit")
+    if row["status"] != "awaiting_sign_off":
+        raise conflict("Claim is not waiting for sign-off")
+    payout = db.execute(
+        "SELECT payout FROM decisions WHERE claim_id = ?", (claim_id,)
+    ).fetchone()["payout"]
+    db.execute(
+        "UPDATE decisions SET signed_off_by = ?, signed_off_at = ? WHERE claim_id = ?",
+        (body.handler_id, now(), claim_id),
+    )
+    set_status(db, claim_id, "decided")
+    release_payment(db, claim_id, payout, body.handler_id)
+    db.commit()
+    return ClaimStatus(claim_id=claim_id, status="decided")

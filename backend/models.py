@@ -49,6 +49,11 @@ class ClaimSummary(BaseModel):
     payout: float | None
 
 
+class ClaimStatus(BaseModel):
+    claim_id: str
+    status: Status
+
+
 class ClaimDetail(BaseModel):
     claim_id: str
     policy_id: str

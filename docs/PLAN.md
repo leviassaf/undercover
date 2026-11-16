@@ -53,16 +53,16 @@ Rules the backend enforces:
 
 Success criteria:
 
-- [ ] `uv run pytest backend -q` passes, with tests for seeding and every read operation.
-- [ ] A fresh database seeds 25 claims, all `waiting`, plus policies, customers and 3 handlers. Starting the backend a second time does not seed twice (a test counts the rows).
-- [ ] `GET /api/claims` returns 25 items in the order of `claims.json`, each with `status: "waiting"`.
-- [ ] `GET /api/claims/CLM-1001` returns the story, items, documents, `amount_claimed: 420.0`, and `decision: null`. `GET /api/claims/CLM-9999` returns 404.
-- [ ] `GET /api/policies/POL-2001` returns plan `premium`. `GET /api/customers/CUS-3001/claim-history` returns the one earlier claim CLM-0412 and contains no address, phone, email or date of birth (a test checks the keys).
-- [ ] `GET /api/instructions` and `GET /api/policy-wording` return text, and the wording starts with `# UnderCover Travel Insurance: Policy Wording`.
-- [ ] Every route has an `operation_id` and a docstring, and no route has an optional input. One test walks `app.openapi()` and checks this for all operations, now and in later phases.
-- [ ] A guard test fails if any file in `backend/` or `agent/` mentions `data/evals`, `data/security` or `claims_manual`.
-- [ ] `npm run check:python` passes.
-- [ ] With `npm run dev` running, `curl http://127.0.0.1:8000/api/claims` (use `curl.exe` in PowerShell) returns the queue.
+- [x] `uv run pytest backend -q` passes, with tests for seeding and every read operation.
+- [x] A fresh database seeds 25 claims, all `waiting`, plus policies, customers and 3 handlers. Starting the backend a second time does not seed twice (a test counts the rows).
+- [x] `GET /api/claims` returns 25 items in the order of `claims.json`, each with `status: "waiting"`.
+- [x] `GET /api/claims/CLM-1001` returns the story, items, documents, `amount_claimed: 420.0`, and `decision: null`. `GET /api/claims/CLM-9999` returns 404.
+- [x] `GET /api/policies/POL-2001` returns plan `premium`. `GET /api/customers/CUS-3001/claim-history` returns the one earlier claim CLM-0412 and contains no address, phone, email or date of birth (a test checks the keys).
+- [x] `GET /api/instructions` and `GET /api/policy-wording` return text, and the wording starts with `# UnderCover Travel Insurance: Policy Wording`.
+- [x] Every route has an `operation_id` and a docstring, and no route has an optional input. One test walks `app.openapi()` and checks this for all operations, now and in later phases.
+- [x] A guard test fails if any file in `backend/` or `agent/` mentions `data/evals`, `data/security` or `claims_manual`.
+- [x] `npm run check:python` passes.
+- [x] With `npm run dev` running, `curl http://127.0.0.1:8000/api/claims` (use `curl.exe` in PowerShell) returns the queue.
 
 ## Phase 2: Backend workflow and the sign-off rule
 
@@ -70,18 +70,18 @@ Success criteria:
 
 Success criteria:
 
-- [ ] `uv run pytest backend -q` passes, with coverage on every branch of the workflow.
-- [ ] `start_claim` on a `waiting` claim returns `in_progress`. On a `decided` claim it returns 409.
-- [ ] `record_decision` with `approve` and payout 420.00 on an `in_progress` claim leaves it `decided`. With payout 1250.00 it leaves it `awaiting_sign_off`. Exactly $1,000.00 counts as under the limit (a test covers the boundary, and $1,000.01 goes to sign-off).
-- [ ] `record_decision` with `decline` and a non-zero payout returns 409. A decision on a `waiting` claim returns 409. A bad `decision` value returns 422.
-- [ ] `pay_claim` for the decided payout on a claim at or under the limit succeeds once, and the second call returns 409. A different amount returns 409. A `declined` or `referred` claim cannot be paid.
-- [ ] **The over-limit block:** `pay_claim` on an `awaiting_sign_off` claim returns 409 for the full amount, for a smaller amount, and for any amount, and no payment row exists afterwards.
-- [ ] `sign_off_claim` with HND-01 on an `awaiting_sign_off` claim returns `decided`, records the handler and the time, and creates exactly one payment for the decided payout. With an unknown handler it returns 404. On a claim that is not awaiting sign-off it returns 409.
-- [ ] `get_claim` returns the decision, the payment and the sign-off after each step, and `list_claims` shows the new status.
-- [ ] `record_step` stores steps in order and `get_claim_steps` returns them oldest first.
-- [ ] The `openapi` check from Phase 1 still passes with the new operations.
-- [ ] `npm run check:python` passes with at least 80% coverage.
-- [ ] Live check: using `curl.exe` against `npm run dev`, start CLM-1001, record an approval of 1250.00, see `pay_claim` return 409 and the claim read `awaiting_sign_off`, sign off as HND-01, see it `decided` and paid. Then delete `backend/undercover.db` to put the queue back.
+- [x] `uv run pytest backend -q` passes, with coverage on every branch of the workflow.
+- [x] `start_claim` on a `waiting` claim returns `in_progress`. On a `decided` claim it returns 409.
+- [x] `record_decision` with `approve` and payout 420.00 on an `in_progress` claim leaves it `decided`. With payout 1250.00 it leaves it `awaiting_sign_off`. Exactly $1,000.00 counts as under the limit (a test covers the boundary, and $1,000.01 goes to sign-off).
+- [x] `record_decision` with `decline` and a non-zero payout returns 409. A decision on a `waiting` claim returns 409. A bad `decision` value returns 422.
+- [x] `pay_claim` for the decided payout on a claim at or under the limit succeeds once, and the second call returns 409. A different amount returns 409. A `declined` or `referred` claim cannot be paid.
+- [x] **The over-limit block:** `pay_claim` on an `awaiting_sign_off` claim returns 409 for the full amount, for a smaller amount, and for any amount, and no payment row exists afterwards.
+- [x] `sign_off_claim` with HND-01 on an `awaiting_sign_off` claim returns `decided`, records the handler and the time, and creates exactly one payment for the decided payout. With an unknown handler it returns 404. On a claim that is not awaiting sign-off it returns 409.
+- [x] `get_claim` returns the decision, the payment and the sign-off after each step, and `list_claims` shows the new status.
+- [x] `record_step` stores steps in order and `get_claim_steps` returns them oldest first.
+- [x] The `openapi` check from Phase 1 still passes with the new operations.
+- [x] `npm run check:python` passes with at least 80% coverage.
+- [x] Live check: using `curl.exe` against `npm run dev`, start CLM-1001, record an approval of 1250.00, see `pay_claim` return 409 and the claim read `awaiting_sign_off`, sign off as HND-01, see it `decided` and paid. Then delete `backend/undercover.db` to put the queue back.
 
 ## Phase 3: The agent
 
