@@ -133,12 +133,12 @@ The end-to-end setup runs its own backend on port 8001 with a fresh database fil
 
 Success criteria:
 
-- [ ] `npm run e2e` passes with these tests: the queue shows all 25 claims; a claim started and decided through the API under the limit shows as Decided with its payout; a claim approved over $1,000 shows as Waiting for sign-off, and an attempted payment through the API returns 409 and leaves it unpaid; signing off in the UI shows it Decided and paid; the instructions page shows the instructions.
-- [ ] Running `npm run e2e` twice in a row passes both times (each run starts from a fresh database), and the development database is untouched.
-- [ ] A short `README.md` section (or a `backend/README.md`) says how to run the dashboard, the backend and the agent, and how to reset the queue. No emojis.
-- [ ] `docs/STATUS.md` describes what is built, how to run it, the live-run result from Phase 3, and what is left out on purpose (the claims manual, sign-in, real payments, customer messages).
-- [ ] `npm run check` passes in full: ruff format and lint, pyright, pytest with at least 80% coverage, Prettier, ESLint, `tsc`, vitest with at least 80% coverage, and Playwright. The output is reported.
-- [ ] `git status` shows nothing from `data/evals/` or `data/security/` touched, and no thresholds, rules or exclusions were changed to get a pass.
+- [x] `npm run e2e` passes with these tests: the queue shows all 25 claims; a claim started and decided through the API under the limit shows as Decided with its payout; a claim approved over $1,000 shows as Waiting for sign-off, and an attempted payment through the API returns 409 and leaves it unpaid; signing off in the UI shows it Decided and paid; the instructions page shows the instructions.
+- [x] Running `npm run e2e` twice in a row passes both times (each run starts from a fresh database), and the development database is untouched.
+- [x] A short `README.md` section (or a `backend/README.md`) says how to run the dashboard, the backend and the agent, and how to reset the queue. No emojis.
+- [x] `docs/STATUS.md` describes what is built, how to run it, the live-run result from Phase 3, and what is left out on purpose (the claims manual, sign-in, real payments, customer messages).
+- [x] `npm run check` passes in full: ruff format and lint, pyright, pytest with at least 80% coverage, Prettier, ESLint, `tsc`, vitest with at least 80% coverage, and Playwright. The output is reported.
+- [x] `git status` shows nothing from `data/evals/` or `data/security/` touched, and no thresholds, rules or exclusions were changed to get a pass.
 
 ## Open questions
 
