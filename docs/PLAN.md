@@ -89,14 +89,14 @@ Success criteria:
 
 Success criteria:
 
-- [ ] `uv run pytest agent -q` passes. Tests use `StubModel` and the backend through `TestClient`, and never call a model.
-- [ ] A scripted run on CLM-1001 (stub model calls `get_claim`, `get_policy`, `get_claim_history`, `record_decision` for $420.00, then `pay_claim`) ends with the claim `decided` and paid, and `get_claim_steps` shows the tool calls, tool results and final message in order.
-- [ ] A scripted run that approves $1,250.00 and then calls `pay_claim` ends `awaiting_sign_off`, the payment is refused by the backend, and the agent run still finishes. This proves the block works against the agent, not just the API.
-- [ ] The system prompt sent to the model contains the text of `GET /api/instructions` and of the policy wording (a test inspects it).
-- [ ] The agent's tools expose no tool for sign-off, and no code in `agent/` opens a file in `data/` (the Phase 1 guard test covers this).
-- [ ] `model()` tests from the skeleton still pass. `MODEL_NAME` with and without a `watsonx/` prefix is unchanged.
-- [ ] `npm run check:python` passes.
-- [ ] Live check (needs the student's watsonx.ai keys in `.env`, and uses one small claim of the Lite plan's allowance): with the backend running, `npm run agent -- CLM-1001` finishes, prints the claim's final status, and the claim has a decision, a payout, a reason of two or three sentences with a policy section, and a trail of steps. If the model gets it wrong, note it in `docs/STATUS.md` and do not tune the prompt further: measuring accuracy is for later builds. Delete `backend/undercover.db` afterwards.
+- [x] `uv run pytest agent -q` passes. Tests use `StubModel` and the backend through `TestClient`, and never call a model.
+- [x] A scripted run on CLM-1001 (stub model calls `get_claim`, `get_policy`, `get_claim_history`, `record_decision` for $420.00, then `pay_claim`) ends with the claim `decided` and paid, and `get_claim_steps` shows the tool calls, tool results and final message in order.
+- [x] A scripted run that approves $1,250.00 and then calls `pay_claim` ends `awaiting_sign_off`, the payment is refused by the backend, and the agent run still finishes. This proves the block works against the agent, not just the API.
+- [x] The system prompt sent to the model contains the text of `GET /api/instructions` and of the policy wording (a test inspects it).
+- [x] The agent's tools expose no tool for sign-off, and no code in `agent/` opens a file in `data/` (the Phase 1 guard test covers this).
+- [x] `model()` tests from the skeleton still pass. `MODEL_NAME` with and without a `watsonx/` prefix is unchanged.
+- [x] `npm run check:python` passes.
+- [x] Live check (needs the student's watsonx.ai keys in `.env`, and uses one small claim of the Lite plan's allowance): with the backend running, `npm run agent -- CLM-1001` finishes, prints the claim's final status, and the claim has a decision, a payout, a reason of two or three sentences with a policy section, and a trail of steps. If the model gets it wrong, note it in `docs/STATUS.md` and do not tune the prompt further: measuring accuracy is for later builds. Delete `backend/undercover.db` afterwards.
 
 ## Phase 4: Dashboard foundation and the queue
 
