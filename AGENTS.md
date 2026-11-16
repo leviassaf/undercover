@@ -76,7 +76,7 @@ When the student has questions about the course, what a day covers or what it's 
 
 Each day's labs are notebooks in `labs/`, named for the day, such as `labs/week2day3.ipynb`. They run in VS Code or Cursor on the `.venv` kernel that `uv sync` creates, with the student's keys in `.env`. Help the student run them, understand them and fix what goes wrong.
 
-About $10 of API spend is typical for the course, and there's a free alternative to everything: most labs have a free version whose name ends in `free`, the product uses the model in `MODEL_NAME` when it's set (such as `openrouter/free`), OpenCode with OpenCode Zen is a free coding agent, and in Week 3 the free route uses Render in place of AWS.
+About $10 of API spend is typical for the course, and there's a free alternative to everything: most labs have a free version whose name ends in `free`, the product runs on IBM watsonx.ai with `ibm/granite-4-h-small`, or the watsonx.ai model in `MODEL_NAME` when it's set (such as `watsonx/meta-llama/llama-3-3-70b-instruct`), OpenCode with OpenCode Zen is a free coding agent, and in Week 3 the free route uses Render in place of AWS. The product's watsonx.ai project is on IBM's free Lite plan, which allows 300,000 tokens a month, so keep live runs of the product small.
 
 Week 3's labs create resources on AWS. Remind the student to run the teardown at the end of each lab; `uv run monitor.py` shows their AWS spend.
 
