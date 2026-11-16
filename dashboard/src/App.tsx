@@ -1,19 +1,28 @@
-import { useEffect, useState } from "react";
+import { Queue } from "./pages/Queue";
+import { parseRoute, useHash } from "./router";
 
 export function App() {
-  const [status, setStatus] = useState("checking");
-
-  useEffect(() => {
-    void fetch("/api/health")
-      .then((response) => (response.ok ? "up" : "down"))
-      .catch(() => "down")
-      .then(setStatus);
-  }, []);
+  const route = parseRoute(useHash());
 
   return (
-    <main>
-      <h1>UnderCover</h1>
-      <p>Backend: {status}</p>
-    </main>
+    <>
+      <header className="bar">
+        <a className="brand" href="#/">
+          UnderCover
+        </a>
+        <span className="tagline">The claims desk</span>
+        <nav>
+          <a
+            href="#/"
+            aria-current={route.page === "queue" ? "page" : undefined}
+          >
+            Queue
+          </a>
+        </nav>
+      </header>
+      <main>
+        <Queue />
+      </main>
+    </>
   );
 }

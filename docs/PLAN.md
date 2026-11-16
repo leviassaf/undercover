@@ -104,11 +104,11 @@ Success criteria:
 
 Success criteria:
 
-- [ ] `npm run check:ts` passes: Prettier, ESLint, `tsc` in strict mode with no `any`, and vitest with at least 80% statement coverage.
-- [ ] Vitest tests (with `fetch` mocked) check that the queue renders one row per claim, shows the counts for the four states, formats money as `$420.00`, filters by state when a count is clicked, and links each row to `#/claims/<id>`.
-- [ ] With `npm run dev` running, the Playwright MCP browser at `http://localhost:5173` shows 25 rows, the four state counts (25 waiting, 0 for the rest), and the page has no console errors.
-- [ ] In the browser, the fonts load (Instrument Sans for text, JetBrains Mono for claim ids and amounts), and a screenshot in light mode and in dark mode (`browser_emulate_media` with `colorScheme`) shows the brand colors and surfaces from `docs/BRAND.md`, with no one-sided borders.
-- [ ] The queue refreshes by itself: after starting a claim through `curl.exe`, the row changes to "In progress" within about 3 seconds without a reload.
+- [x] `npm run check:ts` passes: Prettier, ESLint, `tsc` in strict mode with no `any`, and vitest with at least 80% statement coverage.
+- [x] Vitest tests (with `fetch` mocked) check that the queue renders one row per claim, shows the counts for the four states, formats money as `$420.00`, filters by state when a count is clicked, and links each row to `#/claims/<id>`.
+- [x] With `npm run dev` running, the Playwright MCP browser at `http://localhost:5173` shows 25 rows, the four state counts (25 waiting, 0 for the rest), and the page has no console errors.
+- [x] In the browser, the fonts load (Instrument Sans for text, JetBrains Mono for claim ids and amounts), and a screenshot in light mode and in dark mode (`browser_emulate_media` with `colorScheme`) shows the brand colors and surfaces from `docs/BRAND.md`, with no one-sided borders.
+- [x] The queue refreshes by itself: after starting a claim through `curl.exe`, the row changes to "In progress" within about 3 seconds without a reload.
 
 ## Phase 5: Claim page and instructions page
 
