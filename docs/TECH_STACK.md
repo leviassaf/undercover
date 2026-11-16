@@ -5,5 +5,6 @@
 - `dashboard/`: React, Vite and TypeScript.
 - `e2e/`: Playwright tests.
 - `data/`: the business data the backend starts from. The agent never sees `data/evals/`, which holds the answer key.
+- Development tooling: code is written with IBM Bob, which chooses its own models for coding help. That has no effect on the agent's runtime model, which is set only by OpenRouter and `MODEL_NAME` as described above.
 
 Python 3.12 with uv, all in the root `pyproject.toml`. Node 26. The OpenRouter key is `OPENROUTER_API_KEY` in `.env`.
