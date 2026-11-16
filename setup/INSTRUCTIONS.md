@@ -52,11 +52,13 @@ Then choose **File**, **Open Folder** and pick the `undercover` folder. If VS Co
 ### Set up the environment
 
 1. In a terminal in the `undercover` folder, run `uv sync`. It installs Python and the packages in a `.venv` folder.
-2. Create a file called `.env` in the `undercover` folder with your OpenRouter key:
+2. Create a file called `.env` in the `undercover` folder with your watsonx.ai settings:
    ```
-   OPENROUTER_API_KEY=sk-or-v1-...
+   WATSONX_API_KEY=...
+   WATSONX_PROJECT_ID=...
+   WATSONX_URL=https://eu-de.ml.cloud.ibm.com
    ```
-   Setup parts 1 to 4 in `setup/setup.ipynb` show how to create the OpenRouter account, the key and the `.env` file.
+   Setup parts 1 to 4 in `setup/setup.ipynb` show how to create the watsonx.ai project, the API key and the `.env` file.
 3. Open `setup/setup.ipynb`, click **Select Kernel**, then **Python Environments**, and choose `.venv`.
 
 ## Week 1 Day 2
