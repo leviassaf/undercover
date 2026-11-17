@@ -1,6 +1,6 @@
 # Status
 
-The pilot is being built in phases, following `docs/PLAN.md`.
+The pilot is built: the backend, the dashboard, the UnderCover Agent and the end-to-end tests, following `docs/PLAN.md`. All six phases are done and `npm run check` passes.
 
 ## Built
 
