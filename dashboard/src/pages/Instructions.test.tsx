@@ -8,18 +8,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("shows the instructions and the wording, and nothing to edit", async () => {
+it("shows the queue and claim instructions, and nothing to edit", async () => {
   stubApi({
-    "/api/instructions": "# Instructions for the UnderCover Agent",
-    "/api/policy-wording": "# UnderCover Travel Insurance: Policy Wording",
+    "/api/instructions/queue": "# Instructions for the UnderCover Queue Agent",
+    "/api/instructions/claim": "# Instructions for the UnderCover Agent",
   });
   render(<Instructions />);
   expect(
-    await screen.findByText("# Instructions for the UnderCover Agent"),
+    await screen.findByText("# Instructions for the UnderCover Queue Agent"),
   ).toBeDefined();
   expect(
-    await screen.findByText("# UnderCover Travel Insurance: Policy Wording"),
+    await screen.findByText("# Instructions for the UnderCover Agent"),
   ).toBeDefined();
+  expect(screen.getByRole("heading", { name: "Queue agent" })).toBeDefined();
+  expect(screen.getByRole("heading", { name: "Claim agent" })).toBeDefined();
   expect(screen.queryByRole("textbox")).toBeNull();
   expect(screen.queryByRole("button")).toBeNull();
 });

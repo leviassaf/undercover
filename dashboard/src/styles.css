@@ -200,6 +200,55 @@ tbody tr:nth-child(even) {
   color: var(--midnight);
 }
 
+.chip-left_for_handler {
+  background: var(--raspberry);
+  color: #ffffff;
+}
+
+.chip-todo-todo {
+  background: var(--marigold);
+  color: var(--midnight);
+}
+
+.chip-todo-in_progress {
+  background: var(--cerulean);
+  color: #ffffff;
+}
+
+.chip-todo-done {
+  background: var(--sea-green);
+  color: var(--midnight);
+}
+
+.chip-todo-left_for_handler {
+  background: var(--raspberry);
+  color: #ffffff;
+}
+
+.chip-run-running {
+  background: var(--cerulean);
+  color: #ffffff;
+}
+
+.chip-run-finished {
+  background: var(--sea-green);
+  color: var(--midnight);
+}
+
+.chip-run-stopped {
+  background: var(--coral);
+  color: var(--midnight);
+}
+
+.todos {
+  list-style: none;
+  padding: 0;
+}
+
+.summary {
+  white-space: pre-wrap;
+}
+
 .muted {
   color: var(--muted);
 }
@@ -265,6 +314,11 @@ li {
 .step-message {
   background: var(--sea-green);
   color: var(--midnight);
+}
+
+.step-error {
+  background: var(--raspberry);
+  color: #ffffff;
 }
 
 .signoff {

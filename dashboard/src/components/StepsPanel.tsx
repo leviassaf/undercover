@@ -5,6 +5,7 @@ const KIND_LABELS: Record<StepKind, string> = {
   tool_call: "Tool call",
   tool_result: "Result",
   message: "Message",
+  error: "Problem",
 };
 
 export function StepsPanel({ steps }: Readonly<{ steps: Step[] }>) {

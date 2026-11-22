@@ -160,14 +160,14 @@ Success criteria:
 
 Success criteria:
 
-- [ ] `npm run check:ts` passes: Prettier, ESLint, `tsc` in strict mode with no `any`, and vitest with at least 80% statement coverage.
-- [ ] Vitest tests (with `fetch` mocked) check: the queue shows five state counts and filters by the fifth; the run panel shows each to-do item with its status label, the cap, and the summary only when finished; the panel is absent when `get_current_run` returns null; the claim page lists what the agent read, in order, and says nothing was read when the list is empty; an `error` step is labeled "Problem"; a claim left for a handler shows its note and no sign-off panel; the instructions page shows both instruction texts and offers no way to edit them.
-- [ ] With `npm run dev` running and a run set up through `curl.exe` (start a run with cap 3, write three to-do items, start and decide CLM-1001, fail CLM-1002 twice), the Playwright MCP browser at `http://localhost:5173` shows the run panel with three items. Changing the item statuses through `curl.exe` updates the panel within about 3 seconds without a reload.
-- [ ] The queue shows CLM-1002 as "Left for a handler" in Raspberry and the tiles read 22 waiting, 0 in progress, 0 waiting for sign-off, 1 decided and 1 left for a handler.
-- [ ] `#/claims/CLM-1001`, after two reads recorded through `curl.exe`, shows the two sections read, in order, and `#/claims/CLM-1002` shows two Problem steps and the note.
-- [ ] `#/instructions` shows the queue and claim instructions and no inputs or buttons.
-- [ ] Screenshots of the queue, a claim and the instructions page in light and dark mode are checked against `docs/BRAND.md`: Instrument Sans for text, JetBrains Mono for ids and amounts, rounded panels with no outlines, no one-sided borders. No console errors.
-- [ ] Delete `backend/undercover.db` afterwards.
+- [x] `npm run check:ts` passes: Prettier, ESLint, `tsc` in strict mode with no `any`, and vitest with at least 80% statement coverage.
+- [x] Vitest tests (with `fetch` mocked) check: the queue shows five state counts and filters by the fifth; the run panel shows each to-do item with its status label, the cap, and the summary only when finished; the panel is absent when `get_current_run` returns null; the claim page lists what the agent read, in order, and says nothing was read when the list is empty; an `error` step is labeled "Problem"; a claim left for a handler shows its note and no sign-off panel; the instructions page shows both instruction texts and offers no way to edit them.
+- [x] With `npm run dev` running and a run set up through `curl.exe` (start a run with cap 3, write three to-do items, start and decide CLM-1001, fail CLM-1002 twice), the Playwright MCP browser at `http://localhost:5173` shows the run panel with three items. Changing the item statuses through `curl.exe` updates the panel within about 3 seconds without a reload.
+- [x] The queue shows CLM-1002 as "Left for a handler" in Raspberry and the tiles read 22 waiting, 0 in progress, 0 waiting for sign-off, 1 decided and 1 left for a handler.
+- [x] `#/claims/CLM-1001`, after two reads recorded through `curl.exe`, shows the two sections read, in order, and `#/claims/CLM-1002` shows two Problem steps and the note.
+- [x] `#/instructions` shows the queue and claim instructions and no inputs or buttons.
+- [x] Screenshots of the queue, a claim and the instructions page in light and dark mode are checked against `docs/BRAND.md`: Instrument Sans for text, JetBrains Mono for ids and amounts, rounded panels with no outlines, no one-sided borders. No console errors.
+- [x] Delete `backend/undercover.db` afterwards.
 
 ## Phase 6: End-to-end tests, documents and the live run
 

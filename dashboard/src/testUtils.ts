@@ -5,6 +5,8 @@ import type {
   Decision,
   Handler,
   Policy,
+  Read,
+  Run,
   Step,
 } from "./api";
 
@@ -68,6 +70,17 @@ export const CLAIMS: ClaimSummary[] = [
     decision: "decline",
     payout: 0,
   },
+  {
+    claim_id: "CLM-1006",
+    customer_name: "Lena Fischer",
+    claim_type: "emergency_medical",
+    summary: "Stomach infection in Vienna",
+    submitted_on: "2026-07-09",
+    amount_claimed: 425,
+    status: "left_for_handler",
+    decision: null,
+    payout: null,
+  },
 ];
 
 const DECISION: Decision = {
@@ -125,6 +138,36 @@ export const WAITING: ClaimDetail = {
   decision: null,
 };
 
+export const RUN: Run = {
+  id: 1,
+  cap: 3,
+  status: "running",
+  summary: null,
+  started_at: "2026-11-16T17:00:00+00:00",
+  finished_at: null,
+  todos: [
+    { content: "CLM-1001 trip delay", status: "done" },
+    { content: "CLM-1002 baggage", status: "in_progress" },
+    { content: "CLM-1003 medical", status: "todo" },
+    { content: "CLM-1006 medical", status: "left_for_handler" },
+  ],
+};
+
+export const READS: Read[] = [
+  {
+    document: "policy-wording",
+    number: 3,
+    title: "Trip Delay",
+    at: "2026-11-16T17:59:02+00:00",
+  },
+  {
+    document: "claims-manual",
+    number: 10,
+    title: "Meals without receipts",
+    at: "2026-11-16T17:59:05+00:00",
+  },
+];
+
 export const STEPS: Step[] = [
   {
     id: 1,
@@ -174,6 +217,7 @@ export const HANDLERS: Handler[] = [
 export const CLAIM_ROUTES = {
   "/api/claims/CLM-1003": DETAIL,
   "/api/claims/CLM-1003/steps": STEPS,
+  "/api/claims/CLM-1003/reads": READS,
   "/api/policies/POL-2003": POLICY,
   "/api/customers/CUS-3003/claim-history": {
     previous_claims: [

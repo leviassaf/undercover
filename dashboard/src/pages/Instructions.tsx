@@ -1,24 +1,25 @@
-import { getInstructions, getPolicyWording } from "../api";
+import { getClaimInstructions, getQueueInstructions } from "../api";
 import { usePoll } from "../usePoll";
 
 export function Instructions() {
-  const { data: instructions } = usePoll(getInstructions, null);
-  const { data: wording } = usePoll(getPolicyWording, null);
+  const { data: queue } = usePoll(getQueueInstructions, null);
+  const { data: claim } = usePoll(getClaimInstructions, null);
 
   return (
     <>
       <h1>Agent instructions</h1>
       <p className="muted">
-        Read only. The agent works from these instructions and the policy
-        wording below.
+        Read only. The queue agent runs the queue and hands each claim to a
+        claim agent. The claim agent looks up the policy wording and the claims
+        manual as it works.
       </p>
       <section className="panel">
-        <h2>Instructions</h2>
-        <pre className="doc">{instructions ?? "Loading..."}</pre>
+        <h2>Queue agent</h2>
+        <pre className="doc">{queue ?? "Loading..."}</pre>
       </section>
       <section className="panel">
-        <h2>Policy wording</h2>
-        <pre className="doc">{wording ?? "Loading..."}</pre>
+        <h2>Claim agent</h2>
+        <pre className="doc">{claim ?? "Loading..."}</pre>
       </section>
     </>
   );

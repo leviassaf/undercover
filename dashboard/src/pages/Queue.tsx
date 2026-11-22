@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { getClaims, type Status } from "../api";
+import { RunPanel } from "../components/RunPanel";
 import { StatusChip } from "../components/StatusChip";
 import {
   claimType,
@@ -29,6 +30,7 @@ export function Queue() {
   return (
     <>
       <h1>Claims queue</h1>
+      <RunPanel />
       <div className="tiles">
         {STATUSES.map((status) => (
           <button

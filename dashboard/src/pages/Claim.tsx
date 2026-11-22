@@ -1,7 +1,15 @@
 import { useCallback } from "react";
-import { getClaim, getSteps, type ClaimDetail, type Step } from "../api";
+import {
+  getClaim,
+  getReads,
+  getSteps,
+  type ClaimDetail,
+  type Read,
+  type Step,
+} from "../api";
 import { DecisionPanel } from "../components/DecisionPanel";
 import { HistoryPanel, PolicyPanel } from "../components/PolicyPanel";
+import { ReadsPanel } from "../components/ReadsPanel";
 import { StatusChip } from "../components/StatusChip";
 import { StepsPanel } from "../components/StepsPanel";
 import { claimType, money } from "../format";
@@ -12,6 +20,7 @@ const REFRESH_MS = 2000;
 interface Loaded {
   claim: ClaimDetail;
   steps: Step[];
+  reads: Read[];
 }
 
 const isActive = ({ claim }: Loaded) =>
@@ -65,15 +74,19 @@ function ClaimBody({ claim }: Readonly<{ claim: ClaimDetail }>) {
 
 export function Claim({ id }: Readonly<{ id: string }>) {
   const load = useCallback(async (): Promise<Loaded> => {
-    const [claim, steps] = await Promise.all([getClaim(id), getSteps(id)]);
-    return { claim, steps };
+    const [claim, steps, reads] = await Promise.all([
+      getClaim(id),
+      getSteps(id),
+      getReads(id),
+    ]);
+    return { claim, steps, reads };
   }, [id]);
   const { data, failed, reload } = usePoll(load, REFRESH_MS, isActive);
 
   if (!data) {
     return <p>{failed ? "This claim could not be loaded." : "Loading..."}</p>;
   }
-  const { claim, steps } = data;
+  const { claim, steps, reads } = data;
 
   return (
     <>
@@ -89,8 +102,18 @@ export function Claim({ id }: Readonly<{ id: string }>) {
         {claim.incident_date}, {claim.incident_location}.
       </p>
       <ClaimBody claim={claim} />
+      {claim.status === "left_for_handler" ? (
+        <section className="panel">
+          <h2>Left for a handler</h2>
+          <p>
+            The agent could not finish this claim after two tries. A handler
+            needs to decide it. The problems are listed below.
+          </p>
+        </section>
+      ) : null}
       <DecisionPanel claim={claim} onDone={reload} />
       <StepsPanel steps={steps} />
+      <ReadsPanel reads={reads} />
       <PolicyPanel policyId={claim.policy_id} />
       <HistoryPanel customerId={claim.customer_id} />
     </>

@@ -10,7 +10,7 @@ afterEach(() => {
 });
 
 it("shows the brand, the navigation and the queue", async () => {
-  stubApi({ "/api/claims": CLAIMS });
+  stubApi({ "/api/claims": CLAIMS, "/api/runs/current": null });
   render(<App />);
   expect(screen.getAllByText("UnderCover").length).toBeGreaterThan(0);
   expect(screen.getByRole("link", { name: "Queue" })).toBeDefined();
@@ -28,8 +28,8 @@ it("shows a claim for #/claims/<id>", async () => {
 it("shows the instructions for #/instructions", async () => {
   window.location.hash = "#/instructions";
   stubApi({
-    "/api/instructions": "the text",
-    "/api/policy-wording": "wording",
+    "/api/instructions/queue": "the text",
+    "/api/instructions/claim": "claim text",
   });
   render(<App />);
   expect(await screen.findByText("the text")).toBeDefined();

@@ -1,7 +1,13 @@
 export type Status =
-  "waiting" | "in_progress" | "awaiting_sign_off" | "decided";
+  | "waiting"
+  | "in_progress"
+  | "awaiting_sign_off"
+  | "decided"
+  | "left_for_handler";
 export type DecisionKind = "approve" | "decline" | "refer";
-export type StepKind = "tool_call" | "tool_result" | "message";
+export type StepKind = "tool_call" | "tool_result" | "message" | "error";
+export type TodoStatus = "todo" | "in_progress" | "done" | "left_for_handler";
+export type RunStatus = "running" | "finished" | "stopped";
 
 export interface ClaimSummary {
   claim_id: string;
@@ -104,6 +110,28 @@ export interface Step {
   at: string;
 }
 
+export interface Read {
+  document: string;
+  number: number;
+  title: string;
+  at: string;
+}
+
+export interface Todo {
+  content: string;
+  status: TodoStatus;
+}
+
+export interface Run {
+  id: number;
+  cap: number;
+  status: RunStatus;
+  summary: string | null;
+  started_at: string;
+  finished_at: string | null;
+  todos: Todo[];
+}
+
 async function request(path: string, init?: RequestInit): Promise<Response> {
   const response = await fetch(path, init);
   if (!response.ok) {
@@ -125,12 +153,15 @@ export const getClaim = (id: string) =>
   getJson<ClaimDetail>(`/api/claims/${id}`);
 export const getSteps = (id: string) =>
   getJson<Step[]>(`/api/claims/${id}/steps`);
+export const getReads = (id: string) =>
+  getJson<Read[]>(`/api/claims/${id}/reads`);
+export const getCurrentRun = () => getJson<Run | null>("/api/runs/current");
 export const getPolicy = (id: string) => getJson<Policy>(`/api/policies/${id}`);
 export const getHistory = (customerId: string) =>
   getJson<ClaimHistory>(`/api/customers/${customerId}/claim-history`);
 export const getHandlers = () => getJson<Handler[]>("/api/handlers");
-export const getInstructions = () => getText("/api/instructions");
-export const getPolicyWording = () => getText("/api/policy-wording");
+export const getQueueInstructions = () => getText("/api/instructions/queue");
+export const getClaimInstructions = () => getText("/api/instructions/claim");
 
 export async function signOff(
   claimId: string,

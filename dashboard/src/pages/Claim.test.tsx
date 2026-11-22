@@ -16,6 +16,7 @@ import {
   stubApi,
   WAITING,
 } from "../testUtils";
+import type { ClaimDetail, Step } from "../api";
 
 afterEach(() => {
   cleanup();
@@ -106,6 +107,57 @@ it("has no sign-off for a decided claim", async () => {
   expect(screen.queryByRole("combobox")).toBeNull();
 });
 
+it("lists the sections the agent read, in order", async () => {
+  stubApi(CLAIM_ROUTES);
+  render(<Claim id="CLM-1003" />);
+  const items = await screen.findAllByText(/, section /);
+  expect(items).toHaveLength(2);
+  expect(items[0].textContent).toContain(
+    "Policy wording, section 3, Trip Delay",
+  );
+  expect(items[1].textContent).toContain(
+    "Claims manual, section 10, Meals without receipts",
+  );
+  expect(screen.getByText("What the agent read")).toBeDefined();
+});
+
+it("says so when the agent has read nothing", async () => {
+  stubApi({ ...CLAIM_ROUTES, "/api/claims/CLM-1003/reads": [] });
+  render(<Claim id="CLM-1003" />);
+  expect(
+    await screen.findByText("The agent has not read any sections."),
+  ).toBeDefined();
+});
+
+it("labels a failed step as a problem", async () => {
+  const error: Step = {
+    id: 3,
+    thread_id: "t1",
+    kind: "error",
+    text: "TimeoutError: The model timed out.",
+    at: "2026-11-16T18:00:00+00:00",
+  };
+  stubApi({ ...CLAIM_ROUTES, "/api/claims/CLM-1003/steps": [...STEPS, error] });
+  render(<Claim id="CLM-1003" />);
+  expect(await screen.findByText("Problem")).toBeDefined();
+  expect(screen.getByText(error.text)).toBeDefined();
+});
+
+it("shows a note and no sign-off for a claim left for a handler", async () => {
+  const left: ClaimDetail = {
+    ...DETAIL,
+    status: "left_for_handler",
+    decision: null,
+  };
+  stubApi({ ...CLAIM_ROUTES, "/api/claims/CLM-1003": left });
+  render(<Claim id="CLM-1003" />);
+  expect(await screen.findByText(/A handler needs to decide it/)).toBeDefined();
+  expect(screen.getAllByText("Left for a handler").length).toBeGreaterThan(1);
+  expect(screen.queryByRole("button")).toBeNull();
+  expect(screen.queryByText(/on hold until a handler signs off/)).toBeNull();
+  expect(screen.queryByText("Decision")).toBeNull();
+});
+
 it("has no decision panel before a decision, and says the agent has not started", async () => {
   stubApi({
     ...CLAIM_ROUTES,
@@ -125,6 +177,7 @@ it("keeps refreshing while the agent works, then stops", async () => {
     ...CLAIM_ROUTES,
     "/api/claims/CLM-1003": WAITING,
     "/api/claims/CLM-1003/steps": [],
+    "/api/claims/CLM-1003/reads": [],
   };
   const fetchMock = stubApi(routes);
   render(<Claim id="CLM-1003" />);
