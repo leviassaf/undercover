@@ -1,4 +1,4 @@
-﻿# Plan: the agent's harness
+# Plan: the agent's harness
 
 Built from `docs/HARNESS.md`, on top of the pilot in `docs/STATUS.md`, within `docs/SPEC.md`, `docs/TECH_STACK.md`, `docs/CODE_STANDARDS.md`, `docs/PROCESS.md` and `docs/BRAND.md`. `docs/PLAN.md` is the pilot's finished plan and stays as it is. Tick the boxes below as each phase is checked.
 
@@ -114,18 +114,18 @@ How the claim agent is told to look things up (written from `data/policy_wording
 
 Success criteria:
 
-- [ ] `uv run pytest agent -q` passes. Tests use `StubModel` and the backend through `TestClient`, and never call a model.
-- [ ] A scripted claim run that reads wording section 3 and manual section 10 before deciding ends `decided` and paid, `get_claim_reads` shows those two reads, and the steps show the tool calls and results in order.
-- [ ] A test inspects the system prompt sent to the model: it contains the claim instructions, and it does not contain `# UnderCover Travel Insurance: Policy Wording` or `# UnderCover Claims Handling Manual`.
-- [ ] The over-limit run from the pilot still ends `awaiting_sign_off` with the payment refused, and the agent still has no sign-off tool.
-- [ ] **Failed claim goes back:** a stub model that raises on its first call makes `work` return a line ending "back in the queue", leaves the claim `waiting` with one `error` step, and does not raise.
-- [ ] **Model stops without deciding:** a stub that replies with text and no decision gets the same treatment.
-- [ ] **Fails twice:** a second failing `work` on the same claim leaves it `left_for_handler`, and the line says so.
-- [ ] **Error after the decision:** a stub that records a decision and then raises leaves the claim `decided` with one decision, no failure recorded, and an `error` step. Working it again returns 409 from the backend and changes nothing.
-- [ ] **Retry in a run:** a model call that fails once and then works is absorbed by the retry middleware, and the claim is decided on the first try. The test sets the retry delay constant to 0.
-- [ ] `model()` tests from the pilot still pass, with and without the `watsonx/` prefix.
-- [ ] `npm run check:python` passes.
-- [ ] Live check (one claim, small): reseed, start `npm run dev`, run `npm run agent -- CLM-1001`. It finishes, prints one report line, the claim has a decision, a payout, a reason of two or three sentences and a policy section, and the claim has at least two recorded reads. If the model gets it wrong, note it in `docs/STATUS.md` and do not tune further. Delete `backend/undercover.db` afterwards.
+- [x] `uv run pytest agent -q` passes. Tests use `StubModel` and the backend through `TestClient`, and never call a model.
+- [x] A scripted claim run that reads wording section 3 and manual section 10 before deciding ends `decided` and paid, `get_claim_reads` shows those two reads, and the steps show the tool calls and results in order.
+- [x] A test inspects the system prompt sent to the model: it contains the claim instructions, and it does not contain `# UnderCover Travel Insurance: Policy Wording` or `# UnderCover Claims Handling Manual`.
+- [x] The over-limit run from the pilot still ends `awaiting_sign_off` with the payment refused, and the agent still has no sign-off tool.
+- [x] **Failed claim goes back:** a stub model that raises on its first call makes `work` return a line ending "back in the queue", leaves the claim `waiting` with one `error` step, and does not raise.
+- [x] **Model stops without deciding:** a stub that replies with text and no decision gets the same treatment.
+- [x] **Fails twice:** a second failing `work` on the same claim leaves it `left_for_handler`, and the line says so.
+- [x] **Error after the decision:** a stub that records a decision and then raises leaves the claim `decided` with one decision, no failure recorded, and an `error` step. Working it again returns 409 from the backend and changes nothing.
+- [x] **Retry in a run:** a model call that fails once and then works is absorbed by the retry middleware, and the claim is decided on the first try. The test sets the retry delay constant to 0.
+- [x] `model()` tests from the pilot still pass, with and without the `watsonx/` prefix.
+- [x] `npm run check:python` passes.
+- [x] Live check (one claim, small): reseed, start `npm run dev`, run `npm run agent -- CLM-1001`. It finishes, prints one report line, the claim has a decision, a payout, a reason of two or three sentences and a policy section, and the claim has at least two recorded reads. If the model gets it wrong, note it in `docs/STATUS.md` and do not tune further. Delete `backend/undercover.db` afterwards.
 
 ## Phase 4: The queue agent
 
