@@ -1,6 +1,6 @@
 # Status
 
-The pilot is built (backend, dashboard, agent, end-to-end tests). The harness build, following `docs/PLAN_HARNESS.md`, is in progress: phases 1 to 5 are done (backend, agents, dashboard). Phase 6 (end-to-end tests, documents, the live run) is next.
+The pilot is built (backend, dashboard, agent, end-to-end tests), and so is the harness build from `docs/PLAN_HARNESS.md` (backend, agents, dashboard, end-to-end tests, documents). The one open item is the full live run of five claims, which stopped when the model's token quota ran out (see "Live runs so far").
 
 ## Built
 
@@ -15,7 +15,7 @@ The pilot is built (backend, dashboard, agent, end-to-end tests). The harness bu
   - The claim agent (`agent/claim.py`) is fresh for each claim. Tools: `get_claim`, `get_policy`, `get_claim_history`, `list_sections`, `read_section`, `record_decision`, `pay_claim`. It reads the sections it needs, not whole documents. A model error is retried twice, then the claim is failed through the backend.
   - `agent/client.py` is the shared backend client. Neither agent has a sign-off tool.
 - `dashboard/`: React and Vite, with hash routes. The queue (`#/`) shows the current run (its cap, each to-do item and, when finished, the summary) above five state counts that filter the list. The claim page (`#/claims/<id>`) shows the claim, its policy, the customer's earlier claims, the decision, the payment, the agent's steps (a failure is labelled "Problem"), the sections the agent read, a note for a claim left for a handler and, when a claim awaits sign-off, a sign-off panel. The instructions page (`#/instructions`) is read only and shows both agents' instructions. The pages refresh by themselves while there is work in flight.
-- `e2e/`: the pilot's Playwright tests. They start their own backend (port 8001) and dashboard (port 5174). They still need updating for the harness (phase 6).
+- `e2e/`: Playwright tests. They start their own backend (port 8001) and dashboard (port 5174) and call no model. They cover the five states, the instructions page, the run panel, the cap of 2, a claim that fails once and then twice, and the sections read.
 
 ## Run it
 
@@ -29,6 +29,13 @@ The pilot is built (backend, dashboard, agent, end-to-end tests). The harness bu
 
 - Claim agent on CLM-1001 with `ibm/granite-4-h-small`: it read sections 3 and 10 of the wording and sections 4 and 6 of the manual, and recorded an approval of $420.00. It never called `pay_claim`, so the report said payment pending. No tuning was done.
 - Queue agent with `--cap 1`: it wrote a to-do list covering all 25 claims, not only the one it would work, and worked exactly one claim (CLM-1001). The other 24 stayed `waiting` in the backend. Its summary said the claim was paid although the earlier run on the same claim had not paid it. No tuning was done.
+- Queue agent with `--cap 5` on a fresh database, `ibm/granite-4-h-small`: **incomplete.** The watsonx.ai Lite plan's monthly token quota ran out (`token_quota_reached`, HTTP 403) about four minutes in, so the run did not finish. No tuning was done and the run was not repeated. What happened before that:
+  - The to-do list had five items (CLM-1001 to CLM-1005), as the cap allows. At the end, CLM-1001 was `done`, CLM-1002 and CLM-1003 were `in_progress`, and the other two were `todo`.
+  - CLM-1001 was approved at $420.00 and paid once, after reads of wording sections 3, 9 and 10.
+  - CLM-1002 was approved at $750.00 but never paid (the model did not call `pay_claim`, as in the first live run). Its reason has the figures wrong: it works out $580 in the text and records $750. Reads: wording 5, manual 4 and 6.
+  - CLM-1003 read wording section 7, then the quota error hit. The claim went back to `waiting` with an `error` step, which is the designed behavior. CLM-1004 and CLM-1005 were never started.
+  - The run stayed `running` with no summary, so the missed-claims check, `finish_run` and the summary were not exercised live. The other 22 claims stayed `waiting`, and no claim has more than one decision or one payment. No payout was over $1,000.
+  - The quota resets next month. To redo the run: stop `npm run dev`, delete `backend/undercover.db`, start `npm run dev`, and run `npm run agent -- --cap 5`.
 
 ## Left out on purpose
 

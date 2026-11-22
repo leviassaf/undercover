@@ -1,4 +1,4 @@
-# Plan: the agent's harness
+﻿# Plan: the agent's harness
 
 Built from `docs/HARNESS.md`, on top of the pilot in `docs/STATUS.md`, within `docs/SPEC.md`, `docs/TECH_STACK.md`, `docs/CODE_STANDARDS.md`, `docs/PROCESS.md` and `docs/BRAND.md`. `docs/PLAN.md` is the pilot's finished plan and stays as it is. Tick the boxes below as each phase is checked.
 
@@ -177,12 +177,12 @@ Success criteria:
 
 Success criteria:
 
-- [ ] `npm run e2e` passes with the pilot's tests updated for five states and the new instructions page, and with new tests for: the run panel shows a to-do list written through the API and updates when its statuses change; a run capped at 2 refuses a third claim and the queue shows it still waiting; a claim that fails once shows as waiting again and, after a second failure, as "Left for a handler"; the claim page lists the sections read.
-- [ ] Running `npm run e2e` twice in a row passes both times, and the development database is untouched.
-- [ ] `docs/SPEC.md`, `docs/TECH_STACK.md`, `docs/STATUS.md` and `backend/README.md` describe the product as it now is. No emojis.
-- [ ] **Live run:** stop `npm run dev`, delete `backend/undercover.db`, start `npm run dev`, then `npm run agent -- --cap 5` on the default model. The agent works five claims on its own. Watching the dashboard in the Playwright MCP browser, the to-do list fills in and is ticked off, each claim page shows its steps and the sections read, and the other 20 claims stay `waiting` (checked with `curl.exe` and on the queue page). Each decided claim has one decision and at most one payment; a payout over $1,000 is `awaiting_sign_off` and unpaid. The result goes in `docs/STATUS.md`, including anything the model got wrong, with no further tuning. Delete `backend/undercover.db` afterwards.
-- [ ] `npm run check` passes in full: ruff format and lint, pyright, pytest with at least 80% coverage, Prettier, ESLint, `tsc`, vitest with at least 80% coverage and Playwright. The output is reported.
-- [ ] `git status` shows nothing from `data/evals/` or `data/security/` touched or opened, and no thresholds, rules or exclusions were changed to get a pass.
+- [x] `npm run e2e` passes with the pilot's tests updated for five states and the new instructions page, and with new tests for: the run panel shows a to-do list written through the API and updates when its statuses change; a run capped at 2 refuses a third claim and the queue shows it still waiting; a claim that fails once shows as waiting again and, after a second failure, as "Left for a handler"; the claim page lists the sections read.
+- [x] Running `npm run e2e` twice in a row passes both times, and the development database is untouched.
+- [x] `docs/SPEC.md`, `docs/TECH_STACK.md`, `docs/STATUS.md` and `backend/README.md` describe the product as it now is. No emojis.
+- [ ] **Live run:** stop `npm run dev`, delete `backend/undercover.db`, start `npm run dev`, then `npm run agent -- --cap 5` on the default model. The agent works five claims on its own. Watching the dashboard in the Playwright MCP browser, the to-do list fills in and is ticked off, each claim page shows its steps and the sections read, and the other 20 claims stay `waiting` (checked with `curl.exe` and on the queue page). Each decided claim has one decision and at most one payment; a payout over $1,000 is `awaiting_sign_off` and unpaid. The result goes in `docs/STATUS.md`, including anything the model got wrong, with no further tuning. Delete `backend/undercover.db` afterwards. (Not ticked: the run stopped when the watsonx.ai token quota ran out after two claims; see `docs/STATUS.md`.)
+- [x] `npm run check` passes in full: ruff format and lint, pyright, pytest with at least 80% coverage, Prettier, ESLint, `tsc`, vitest with at least 80% coverage and Playwright. The output is reported.
+- [x] `git status` shows nothing from `data/evals/` or `data/security/` touched or opened, and no thresholds, rules or exclusions were changed to get a pass.
 
 ## Open questions
 

@@ -48,6 +48,7 @@ Each build day has a brief in `labs/`, which the student copies into `docs/` at 
 - Each brief builds on the product as it stands, which may be the student's own build or Ed's. Where a brief's notes on an earlier build don't match the code, follow their intent.
 - On Week 3 Day 4, Lab 1 moves `runtime/` and `agentcore/` from `setup/setup_week3day4/` to the root of the repo, where the brief expects them.
 - Never create or delete AWS resources unless the student asks you to.
+- On Windows, start long-running servers (npm run dev, uvicorn, etc.) only as background commands. Never use Start-Process inside a foreground command, because the command never returns. Check server health in a separate, short command.
 
 ### Folders
 

@@ -1,7 +1,7 @@
 # Tech stack
 
 - `backend/`: FastAPI and SQLite. Every API operation has an `operation_id`, a one-line docstring and no optional inputs. Paying a claim is a separate operation that takes the amount.
-- `agent/`: LangChain's `create_agent` on IBM watsonx.ai through `ChatWatsonx`, with one entry point that takes a claim id and a thread id. It reaches claims and its instructions only through the backend's API. It uses `ibm/granite-4-h-small` by default, or the watsonx.ai model in the environment variable `MODEL_NAME` if set, with or without a `watsonx/` prefix, such as `watsonx/meta-llama/llama-3-3-70b-instruct`.
+- `agent/`: LangChain's `create_agent` on IBM watsonx.ai through `ChatWatsonx`. A queue agent works the whole run and hands each claim to a fresh claim agent through a `work_claim` tool. Model calls are retried with LangChain's `ModelRetryMiddleware`. Both agents reach claims, the policy wording, the claims manual and their instructions only through the backend's API. It uses `ibm/granite-4-h-small` by default, or the watsonx.ai model in the environment variable `MODEL_NAME` if set, with or without a `watsonx/` prefix, such as `watsonx/meta-llama/llama-3-3-70b-instruct`.
 - `dashboard/`: React, Vite and TypeScript.
 - `e2e/`: Playwright tests.
 - `data/`: the business data the backend starts from. The agent never sees `data/evals/`, which holds the answer key.
