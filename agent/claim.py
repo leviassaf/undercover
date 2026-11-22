@@ -182,7 +182,6 @@ def work(
     A claim still in progress afterwards goes back to the queue, and to a
     handler on its second failure. A decision already recorded always stands.
     """
-    llm = make_llm()
     if run_id is None:
         started = client.call("POST", f"/api/claims/{claim_id}/start")
     else:
@@ -194,7 +193,7 @@ def work(
     thread_id = f"{claim_id}-{uuid.uuid4().hex[:8]}"
     error = ""
     try:
-        run(claim_id, thread_id, llm)
+        run(claim_id, thread_id, make_llm())
     except Exception as exc:
         error = f"{type(exc).__name__}: {exc}"
     in_progress = (

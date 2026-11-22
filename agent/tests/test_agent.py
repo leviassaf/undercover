@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from agent import claim, main
+from agent import claim, main, queue_agent
 
 
 @pytest.fixture
@@ -46,3 +46,47 @@ def test_main_works_the_named_claims(
     main.main(["CLM-1001", "CLM-1002"])
     assert worked == [("CLM-1001", None), ("CLM-1002", None)]
     assert capsys.readouterr().out.splitlines() == ["CLM-1001: done", "CLM-1002: done"]
+
+
+def fake_queue(monkeypatch) -> list[int]:
+    caps: list[int] = []
+
+    def fake_run_queue(cap: int, llm, make_claim_llm) -> str:
+        caps.append(cap)
+        return "The summary."
+
+    monkeypatch.setattr(queue_agent, "run_queue", fake_run_queue)
+    monkeypatch.setattr(main, "model", lambda: None)
+    return caps
+
+
+def test_main_runs_the_queue_agent_on_every_waiting_claim(
+    api: TestClient, monkeypatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    caps = fake_queue(monkeypatch)
+    main.main([])
+    assert caps == [25]
+    assert capsys.readouterr().out.strip() == "The summary."
+
+
+def test_main_caps_the_run(api: TestClient, monkeypatch) -> None:
+    caps = fake_queue(monkeypatch)
+    main.main(["--cap", "5"])
+    assert caps == [5]
+
+
+def test_named_claims_win_over_the_cap(api: TestClient, monkeypatch) -> None:
+    caps = fake_queue(monkeypatch)
+    monkeypatch.setattr(claim, "work", lambda claim_id, run_id, make_llm: claim_id)
+    main.main(["CLM-1001", "--cap", "5"])
+    assert caps == []
+
+
+def test_main_with_nothing_waiting_starts_no_run(
+    api: TestClient, monkeypatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    caps = fake_queue(monkeypatch)
+    monkeypatch.setattr(main.client, "call", lambda *args, **kwargs: "[]")
+    main.main([])
+    assert caps == []
+    assert capsys.readouterr().out.strip() == "No claims are waiting."

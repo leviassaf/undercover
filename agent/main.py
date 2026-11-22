@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 from langchain_ibm import ChatWatsonx
 from pydantic import SecretStr
 
-from agent import claim, client
+from agent import claim, client, queue_agent
 
 load_dotenv(override=True)
 
@@ -30,18 +30,27 @@ def model() -> ChatWatsonx:
 
 
 def main(argv: list[str] | None = None) -> None:
-    """Work the claims named on the command line, or every waiting claim."""
+    """Work the named claims one by one, or run the queue agent on the queue."""
     parser = argparse.ArgumentParser(description="Run the UnderCover Agent.")
+    parser.add_argument("claim_ids", nargs="*", help="claims to work, no queue agent")
     parser.add_argument(
-        "claim_ids", nargs="*", help="claims to work, default all waiting"
+        "--cap", type=int, help="most claims to work in a run, default all waiting"
     )
     args = parser.parse_args(argv)
-    claims = json.loads(client.call("GET", "/api/claims"))
-    claim_ids = args.claim_ids or [
-        c["claim_id"] for c in claims if c["status"] == "waiting"
+    if args.claim_ids:
+        for claim_id in args.claim_ids:
+            print(claim.work(claim_id, None, model))
+        return
+    waiting = [
+        c
+        for c in json.loads(client.call("GET", "/api/claims"))
+        if c["status"] == "waiting"
     ]
-    for claim_id in claim_ids:
-        print(claim.work(claim_id, None, model))
+    cap = args.cap or len(waiting)
+    if cap < 1:
+        print("No claims are waiting.")
+        return
+    print(queue_agent.run_queue(cap, model(), model))
 
 
 if __name__ == "__main__":

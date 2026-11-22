@@ -141,18 +141,18 @@ Command line:
 
 Success criteria:
 
-- [ ] `uv run pytest agent -q` passes with stub models for both agents.
-- [ ] **To-do list stored:** a scripted queue run writes a list, updates it item by item, and the stored list at the end of the run (read through `get_current_run`) shows the final statuses.
-- [ ] **Cap:** a scripted run with `--cap 2` on the 25 seeded claims works two claims and finishes, and `GET /api/claims` shows 23 `waiting`. A scripted queue model that tries a third `work_claim` gets the 409 text back, and the third claim stays `waiting`.
-- [ ] **One bad claim does not stop the run:** with the first claim's stub raising and the second's working, the run goes on, the second claim is `decided`, and the first is `waiting` with an `error` step.
-- [ ] **Back in the queue and tried again:** the first claim fails, `check_queue` lists it, the queue model works it again with a working stub, and it ends `decided`, once, with at most one payment.
-- [ ] **Failed twice, left for a handler:** the same claim failing both times ends `left_for_handler`, the run still finishes, and the summary is stored.
-- [ ] **Check for missed claims:** a scripted queue model that calls `finish_run` before working a waiting claim within the cap gets a 409 naming the claim, and the run is still `running`. After it works the claim, `finish_run` succeeds.
-- [ ] **Fresh helper per claim:** a test shows that the claim agent's stub model never sees the queue agent's messages or another claim's messages, and that the queue agent's messages contain only one report line per claim, not the claim's steps.
-- [ ] **No claim ever decided or paid twice:** across every scripted scenario above, a final check counts decisions and payments per claim and none is above 1.
-- [ ] The queue agent's tools contain no tool that decides, pays or signs off.
-- [ ] `npm run check:python` passes.
-- [ ] Live check (cap of 1, the cheapest real run): reseed, `npm run dev`, `npm run agent -- --cap 1`. The run writes a to-do list, works exactly one claim, checks, finishes and prints a summary. `curl.exe http://127.0.0.1:8000/api/runs/current` shows the list and 24 claims still `waiting`. Delete `backend/undercover.db` afterwards.
+- [x] `uv run pytest agent -q` passes with stub models for both agents.
+- [x] **To-do list stored:** a scripted queue run writes a list, updates it item by item, and the stored list at the end of the run (read through `get_current_run`) shows the final statuses.
+- [x] **Cap:** a scripted run with `--cap 2` on the 25 seeded claims works two claims and finishes, and `GET /api/claims` shows 23 `waiting`. A scripted queue model that tries a third `work_claim` gets the 409 text back, and the third claim stays `waiting`.
+- [x] **One bad claim does not stop the run:** with the first claim's stub raising and the second's working, the run goes on, the second claim is `decided`, and the first is `waiting` with an `error` step.
+- [x] **Back in the queue and tried again:** the first claim fails, `check_queue` lists it, the queue model works it again with a working stub, and it ends `decided`, once, with at most one payment.
+- [x] **Failed twice, left for a handler:** the same claim failing both times ends `left_for_handler`, the run still finishes, and the summary is stored.
+- [x] **Check for missed claims:** a scripted queue model that calls `finish_run` before working a waiting claim within the cap gets a 409 naming the claim, and the run is still `running`. After it works the claim, `finish_run` succeeds.
+- [x] **Fresh helper per claim:** a test shows that the claim agent's stub model never sees the queue agent's messages or another claim's messages, and that the queue agent's messages contain only one report line per claim, not the claim's steps.
+- [x] **No claim ever decided or paid twice:** across every scripted scenario above, a final check counts decisions and payments per claim and none is above 1.
+- [x] The queue agent's tools contain no tool that decides, pays or signs off.
+- [x] `npm run check:python` passes.
+- [x] Live check (cap of 1, the cheapest real run): reseed, `npm run dev`, `npm run agent -- --cap 1`. The run writes a to-do list, works exactly one claim, checks, finishes and prints a summary. `curl.exe http://127.0.0.1:8000/api/runs/current` shows the list and 24 claims still `waiting`. Delete `backend/undercover.db` afterwards.
 
 ## Phase 5: Dashboard
 

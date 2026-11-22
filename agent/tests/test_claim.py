@@ -1,7 +1,6 @@
 import json
 from contextlib import closing
 
-import pytest
 from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
 
@@ -15,11 +14,6 @@ from agent.tests.stubs import (
     script_for,
 )
 from backend.db import connect
-
-
-@pytest.fixture(autouse=True)
-def no_retry_delay(monkeypatch) -> None:
-    monkeypatch.setattr(claim, "RETRY_DELAY", 0)
 
 
 def get(api: TestClient, path: str):
