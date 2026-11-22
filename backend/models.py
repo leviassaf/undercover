@@ -142,3 +142,22 @@ class PaymentIn(BaseModel):
 
 class SignOffIn(BaseModel):
     handler_id: str
+
+
+class SectionRef(BaseModel):
+    document: str
+    number: int
+    title: str
+
+
+class Section(SectionRef):
+    text: str
+
+
+class ReadIn(BaseModel):
+    document: str
+    number: int
+
+
+class Read(SectionRef):
+    at: str

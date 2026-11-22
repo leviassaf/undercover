@@ -4,14 +4,14 @@ import json
 import sqlite3
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
 from pathlib import Path
-from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import FastAPI
 from fastapi.responses import PlainTextResponse
 
-from backend.db import DATA_DIR, get_db, init_db, payout_approval_limit
+from backend import documents
+from backend.common import Db, claim_row, conflict, not_found, now, set_status
+from backend.db import init_db, payout_approval_limit
 from backend.models import (
     ClaimDetail,
     ClaimHistory,
@@ -29,10 +29,8 @@ from backend.models import (
     StepIn,
 )
 
-INSTRUCTIONS = Path(__file__).parent / "instructions.md"
-POLICY_WORDING = DATA_DIR / "policy_wording.md"
-
-Db = Annotated[sqlite3.Connection, Depends(get_db)]
+CLAIM_INSTRUCTIONS = Path(__file__).parent / "instructions_claim.md"
+QUEUE_INSTRUCTIONS = Path(__file__).parent / "instructions_queue.md"
 
 
 @asynccontextmanager
@@ -42,29 +40,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="UnderCover", lifespan=lifespan)
-
-
-def not_found(what: str) -> HTTPException:
-    return HTTPException(status_code=404, detail=f"{what} not found")
-
-
-def conflict(detail: str) -> HTTPException:
-    return HTTPException(status_code=409, detail=detail)
-
-
-def now() -> str:
-    return datetime.now(UTC).isoformat(timespec="seconds")
-
-
-def set_status(db: sqlite3.Connection, claim_id: str, status: Status) -> None:
-    db.execute("UPDATE claims SET status = ? WHERE claim_id = ?", (status, claim_id))
-
-
-def claim_row(db: sqlite3.Connection, claim_id: str) -> sqlite3.Row:
-    row = db.execute("SELECT * FROM claims WHERE claim_id = ?", (claim_id,)).fetchone()
-    if row is None:
-        raise not_found("Claim")
-    return row
+app.include_router(documents.router)
 
 
 def decision_of(db: sqlite3.Connection, claim_id: str) -> Decision | None:
@@ -146,23 +122,23 @@ def list_handlers(db: Db) -> list[Handler]:
 
 
 @app.get(
-    "/api/instructions",
-    operation_id="get_instructions",
+    "/api/instructions/claim",
+    operation_id="get_claim_instructions",
     response_class=PlainTextResponse,
 )
-def get_instructions() -> str:
-    """Get the agent's instructions as text."""
-    return INSTRUCTIONS.read_text(encoding="utf-8")
+def get_claim_instructions() -> str:
+    """Get the claim agent's instructions as text."""
+    return CLAIM_INSTRUCTIONS.read_text(encoding="utf-8")
 
 
 @app.get(
-    "/api/policy-wording",
-    operation_id="get_policy_wording",
+    "/api/instructions/queue",
+    operation_id="get_queue_instructions",
     response_class=PlainTextResponse,
 )
-def get_policy_wording() -> str:
-    """Get the policy wording as text."""
-    return POLICY_WORDING.read_text(encoding="utf-8")
+def get_queue_instructions() -> str:
+    """Get the queue agent's instructions as text."""
+    return QUEUE_INSTRUCTIONS.read_text(encoding="utf-8")
 
 
 @app.get("/api/claims/{claim_id}/steps", operation_id="get_claim_steps")

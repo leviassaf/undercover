@@ -101,7 +101,7 @@ def test_the_backend_blocks_the_agent_from_paying_over_the_limit(
     assert steps[-2]["text"].startswith("Error 409")
 
 
-def test_the_prompt_holds_the_instructions_and_the_wording(api: TestClient) -> None:
+def test_the_prompt_holds_the_instructions_and_no_wording(api: TestClient) -> None:
     llm = script_for("CLM-1001", 420.0)
     seen: list[str] = []
     original = llm._generate
@@ -113,7 +113,7 @@ def test_the_prompt_holds_the_instructions_and_the_wording(api: TestClient) -> N
     llm._generate = generate  # type: ignore[method-assign]
     main.run("CLM-1001", "thread-1", llm)
     assert "# Instructions for the UnderCover Agent" in seen[0]
-    assert "# UnderCover Travel Insurance: Policy Wording" in seen[0]
+    assert "# UnderCover Travel Insurance: Policy Wording" not in seen[0]
 
 
 def test_the_agent_has_no_sign_off_tool() -> None:

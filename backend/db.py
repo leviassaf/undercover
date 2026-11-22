@@ -53,6 +53,14 @@ CREATE TABLE IF NOT EXISTS steps (
     text TEXT NOT NULL,
     at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS reads (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    claim_id TEXT NOT NULL,
+    document TEXT NOT NULL,
+    number INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    at TEXT NOT NULL
+);
 """
 
 STATUS_ON_SEED = "waiting"

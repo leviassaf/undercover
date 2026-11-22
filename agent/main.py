@@ -118,14 +118,9 @@ def record_steps(claim_id: str, thread_id: str, message: AnyMessage) -> None:
 def run(claim_id: str, thread_id: str, llm: BaseChatModel | None = None) -> str:
     """Run the agent on one claim and return its final reply."""
     with backend() as client:
-        instructions = client.get("/api/instructions").text
-        wording = client.get("/api/policy-wording").text
+        instructions = client.get("/api/instructions/claim").text
         client.post(f"/api/claims/{claim_id}/start").raise_for_status()
-    agent = create_agent(
-        llm or model(),
-        tools=TOOLS,
-        system_prompt=f"{instructions}\n\n# Policy wording\n\n{wording}",
-    )
+    agent = create_agent(llm or model(), tools=TOOLS, system_prompt=instructions)
     reply = ""
     for update in agent.stream(
         {"messages": [{"role": "user", "content": f"Claim {claim_id}"}]},

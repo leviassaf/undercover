@@ -65,11 +65,16 @@ def test_claim_history_has_no_contact_details(client: TestClient) -> None:
     assert client.get("/api/customers/CUS-9999/claim-history").status_code == 404
 
 
-def test_instructions_and_wording(client: TestClient) -> None:
-    instructions = client.get("/api/instructions")
-    assert instructions.text.startswith("# Instructions for the UnderCover Agent")
-    wording = client.get("/api/policy-wording")
-    assert wording.text.startswith("# UnderCover Travel Insurance: Policy Wording")
+def test_the_two_instruction_files(client: TestClient) -> None:
+    claim = client.get("/api/instructions/claim")
+    assert claim.text.startswith("# Instructions for the UnderCover Agent")
+    queue = client.get("/api/instructions/queue")
+    assert queue.text.startswith("# Instructions for the UnderCover Queue Agent")
+
+
+def test_the_old_paths_are_gone(client: TestClient) -> None:
+    assert client.get("/api/instructions").status_code == 404
+    assert client.get("/api/policy-wording").status_code == 404
 
 
 def test_every_operation_follows_the_api_rules() -> None:
@@ -87,12 +92,16 @@ def test_every_operation_follows_the_api_rules() -> None:
 
 
 def test_code_never_reads_the_held_back_files() -> None:
-    forbidden = re.compile(r"evals|security|claims_manual|knowledge\.json")
+    forbidden = re.compile(r"evals|security|knowledge\.json")
+    manual = re.compile(r"claims_manual")
     for folder in ("backend", "agent"):
         for source in (ROOT / folder).rglob("*.py"):
             if source.parent.name == "tests":
                 continue
-            assert not forbidden.search(source.read_text(encoding="utf-8")), source
+            text = source.read_text(encoding="utf-8")
+            assert not forbidden.search(text), source
+            if source.name != "documents.py":
+                assert not manual.search(text), source
 
 
 def test_a_connection_works_from_another_thread(client: TestClient) -> None:

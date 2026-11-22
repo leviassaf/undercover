@@ -78,15 +78,15 @@ Rules the backend enforces:
 
 Success criteria:
 
-- [ ] `uv run pytest backend -q` passes, with tests for every new operation and for the removed ones returning 404.
-- [ ] `GET /api/documents` lists 12 sections of `policy-wording` and 14 of `claims-manual`, each with a number and a title, and the first wording entry is `1. Your plan`.
-- [ ] `POST /api/claims/CLM-1001/reads` with `policy-wording` and `3` returns the Trip Delay section text, and `GET /api/claims/CLM-1001/reads` then lists it. A second read of the manual section 10 is listed after it, in order.
-- [ ] A read of an unknown document (including `evals` and `claims_manual.md`), an unknown section, or an unknown claim returns 404.
-- [ ] `GET /api/instructions/claim` returns the pilot's instructions text and `GET /api/instructions/queue` returns the stub. The old paths return 404.
-- [ ] The guard test is narrowed, not weakened. It still forbids `evals`, `security` and `knowledge.json` in any non-test file of `backend/` and `agent/`, and it now allows `claims_manual` in `backend/documents.py` only. A new test asserts the documents API serves only the two allowed names. See the open questions.
-- [ ] The `app.openapi()` rules test passes with the new operations.
-- [ ] `npm run check:python` passes.
-- [ ] With `npm run dev` running, `curl.exe -X POST http://127.0.0.1:8000/api/claims/CLM-1001/reads -H "Content-Type: application/json" -d '{"document":"claims-manual","number":10}'` returns the "Meals without receipts" section. Delete `backend/undercover.db` afterwards.
+- [x] `uv run pytest backend -q` passes, with tests for every new operation and for the removed ones returning 404.
+- [x] `GET /api/documents` lists 12 sections of `policy-wording` and 14 of `claims-manual`, each with a number and a title, and the first wording entry is `1. Your plan`.
+- [x] `POST /api/claims/CLM-1001/reads` with `policy-wording` and `3` returns the Trip Delay section text, and `GET /api/claims/CLM-1001/reads` then lists it. A second read of the manual section 10 is listed after it, in order.
+- [x] A read of an unknown document (including `evals` and `claims_manual.md`), an unknown section, or an unknown claim returns 404.
+- [x] `GET /api/instructions/claim` returns the pilot's instructions text and `GET /api/instructions/queue` returns the stub. The old paths return 404.
+- [x] The guard test is narrowed, not weakened. It still forbids `evals`, `security` and `knowledge.json` in any non-test file of `backend/` and `agent/`, and it now allows `claims_manual` in `backend/documents.py` only. A new test asserts the documents API serves only the two allowed names. See the open questions.
+- [x] The `app.openapi()` rules test passes with the new operations.
+- [x] `npm run check:python` passes.
+- [x] With `npm run dev` running, `curl.exe -X POST http://127.0.0.1:8000/api/claims/CLM-1001/reads -H "Content-Type: application/json" -d '{"document":"claims-manual","number":10}'` returns the "Meals without receipts" section. Delete `backend/undercover.db` afterwards.
 
 ## Phase 2: Runs, the to-do list, the cap, failures and the fifth state (backend)
 
