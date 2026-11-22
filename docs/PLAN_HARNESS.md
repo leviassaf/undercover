@@ -1,4 +1,4 @@
-# Plan: the agent's harness
+﻿# Plan: the agent's harness
 
 Built from `docs/HARNESS.md`, on top of the pilot in `docs/STATUS.md`, within `docs/SPEC.md`, `docs/TECH_STACK.md`, `docs/CODE_STANDARDS.md`, `docs/PROCESS.md` and `docs/BRAND.md`. `docs/PLAN.md` is the pilot's finished plan and stays as it is. Tick the boxes below as each phase is checked.
 
@@ -94,17 +94,17 @@ Success criteria:
 
 Success criteria:
 
-- [ ] `uv run pytest backend -q` passes, with a test for every branch below.
-- [ ] **To-do list:** `write_todos` on a run stores the items in order and replaces the previous list. `get_current_run` returns the run with its items. A bad status returns 422. A second call with a shorter list leaves only the shorter list. Before any run exists, `get_current_run` returns null.
-- [ ] **Cap:** with `cap` 2, starting CLM-1001 and CLM-1002 in the run succeeds, starting CLM-1003 returns 409, and CLM-1003 is still `waiting`. A claim that is not `waiting` cannot be started in a run (409). `cap` of 0 returns 422.
-- [ ] **Failure and retry:** `fail_claim` on an `in_progress` claim puts it back to `waiting` and adds an `error` step carrying the reason. Starting it again in the same run succeeds and does not use another slot. A second `fail_claim` leaves it `left_for_handler`, and `start_run_claim` and `start_claim` on it return 409.
-- [ ] **Never twice:** `fail_claim` on a `decided` claim, on an `awaiting_sign_off` claim and on a `waiting` claim returns 409 and changes nothing. Recording a decision on a retried claim works once, and a second decision returns 409. A payment is still made once.
-- [ ] **Missed claims:** with cap 3 and nothing started, `check_run` returns the first 3 waiting claims. After starting 2, it returns 1. After one of the 2 fails once, it returns that claim as well. `finish_run` returns 409 and names the claims while the list is not empty, and succeeds with an empty list, storing the summary and the finish time. A finished run cannot be finished again (409).
-- [ ] **No stuck claims:** `start_run` while an older run is `running` marks it `stopped` and, for each of its claims still `in_progress`, records a failure (back to `waiting`, or `left_for_handler` on the second). A test starts a claim, starts a new run, and reads the claim back as `waiting`.
-- [ ] `list_claims` and `get_claim` show `left_for_handler` for such a claim, and its decision and payout are null.
-- [ ] The `app.openapi()` rules test passes with the new operations.
-- [ ] `npm run check:python` passes with at least 80% coverage.
-- [ ] Live check with `curl.exe` against `npm run dev`: start a run with cap 1, start CLM-1001, fail it twice, and see `left_for_handler` in `GET /api/claims`. Then delete `backend/undercover.db`.
+- [x] `uv run pytest backend -q` passes, with a test for every branch below.
+- [x] **To-do list:** `write_todos` on a run stores the items in order and replaces the previous list. `get_current_run` returns the run with its items. A bad status returns 422. A second call with a shorter list leaves only the shorter list. Before any run exists, `get_current_run` returns null.
+- [x] **Cap:** with `cap` 2, starting CLM-1001 and CLM-1002 in the run succeeds, starting CLM-1003 returns 409, and CLM-1003 is still `waiting`. A claim that is not `waiting` cannot be started in a run (409). `cap` of 0 returns 422.
+- [x] **Failure and retry:** `fail_claim` on an `in_progress` claim puts it back to `waiting` and adds an `error` step carrying the reason. Starting it again in the same run succeeds and does not use another slot. A second `fail_claim` leaves it `left_for_handler`, and `start_run_claim` and `start_claim` on it return 409.
+- [x] **Never twice:** `fail_claim` on a `decided` claim, on an `awaiting_sign_off` claim and on a `waiting` claim returns 409 and changes nothing. Recording a decision on a retried claim works once, and a second decision returns 409. A payment is still made once.
+- [x] **Missed claims:** with cap 3 and nothing started, `check_run` returns the first 3 waiting claims. After starting 2, it returns 1. After one of the 2 fails once, it returns that claim as well. `finish_run` returns 409 and names the claims while the list is not empty, and succeeds with an empty list, storing the summary and the finish time. A finished run cannot be finished again (409).
+- [x] **No stuck claims:** `start_run` while an older run is `running` marks it `stopped` and, for each of its claims still `in_progress`, records a failure (back to `waiting`, or `left_for_handler` on the second). A test starts a claim, starts a new run, and reads the claim back as `waiting`.
+- [x] `list_claims` and `get_claim` show `left_for_handler` for such a claim, and its decision and payout are null.
+- [x] The `app.openapi()` rules test passes with the new operations.
+- [x] `npm run check:python` passes with at least 80% coverage.
+- [x] Live check with `curl.exe` against `npm run dev`: start a run with cap 1, start CLM-1001, fail it twice, and see `left_for_handler` in `GET /api/claims`. Then delete `backend/undercover.db`.
 
 ## Phase 3: The claim agent looks things up and fails safely
 

@@ -9,7 +9,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.responses import PlainTextResponse
 
-from backend import documents
+from backend import documents, runs
 from backend.common import Db, claim_row, conflict, not_found, now, set_status
 from backend.db import init_db, payout_approval_limit
 from backend.models import (
@@ -41,6 +41,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="UnderCover", lifespan=lifespan)
 app.include_router(documents.router)
+app.include_router(runs.router)
 
 
 def decision_of(db: sqlite3.Connection, claim_id: str) -> Decision | None:
