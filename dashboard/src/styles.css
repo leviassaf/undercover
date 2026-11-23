@@ -240,6 +240,11 @@ tbody tr:nth-child(even) {
   color: var(--midnight);
 }
 
+.chip-run-failed {
+  background: var(--raspberry);
+  color: #ffffff;
+}
+
 .todos {
   list-style: none;
   padding: 0;

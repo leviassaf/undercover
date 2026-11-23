@@ -40,6 +40,12 @@ export function RunPanel() {
           <p className="summary">{run.summary}</p>
         </>
       ) : null}
+      {run.status === "failed" && run.summary ? (
+        <>
+          <h2 className="spaced">Problem</h2>
+          <p className="summary">{run.summary}</p>
+        </>
+      ) : null}
     </section>
   );
 }

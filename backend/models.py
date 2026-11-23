@@ -4,19 +4,21 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from backend.money import Money
+
 Status = Literal[
     "waiting", "in_progress", "awaiting_sign_off", "decided", "left_for_handler"
 ]
 DecisionKind = Literal["approve", "decline", "refer"]
 StepKind = Literal["tool_call", "tool_result", "message", "error"]
 TodoStatus = Literal["todo", "in_progress", "done", "left_for_handler"]
-RunStatus = Literal["running", "finished", "stopped"]
+RunStatus = Literal["running", "finished", "stopped", "failed"]
 
 
 class Item(BaseModel):
     description: str
     category: str
-    amount: float
+    amount: Money
 
 
 class Document(BaseModel):
@@ -27,7 +29,7 @@ class Document(BaseModel):
 
 class Decision(BaseModel):
     decision: DecisionKind
-    payout: float
+    payout: Money
     reason: str
     policy_section: str
     decided_at: str
@@ -36,7 +38,7 @@ class Decision(BaseModel):
 
 
 class Payment(BaseModel):
-    amount: float
+    amount: Money
     paid_at: str
     released_by: str
 
@@ -47,10 +49,10 @@ class ClaimSummary(BaseModel):
     claim_type: str
     summary: str
     submitted_on: str
-    amount_claimed: float
+    amount_claimed: Money
     status: Status
     decision: DecisionKind | None
-    payout: float | None
+    payout: Money | None
 
 
 class ClaimStatus(BaseModel):
@@ -70,7 +72,7 @@ class ClaimDetail(BaseModel):
     summary: str
     story: str
     items: list[Item]
-    amount_claimed: float
+    amount_claimed: Money
     documents: list[Document]
     status: Status
     decision: Decision | None
@@ -81,7 +83,7 @@ class Trip(BaseModel):
     destination: str
     departs_on: str
     returns_on: str
-    trip_cost: float
+    trip_cost: Money
 
 
 class Policy(BaseModel):
@@ -103,7 +105,7 @@ class PreviousClaim(BaseModel):
     claim_type: str
     summary: str
     outcome: str
-    amount_paid: float
+    amount_paid: Money
 
 
 class ClaimHistory(BaseModel):
@@ -135,13 +137,13 @@ class StepIn(BaseModel):
 
 class DecisionIn(BaseModel):
     decision: DecisionKind
-    payout: float = Field(ge=0)
+    payout: Money = Field(ge=0)
     reason: str = Field(min_length=1)
     policy_section: str = Field(min_length=1)
 
 
 class PaymentIn(BaseModel):
-    amount: float = Field(gt=0)
+    amount: Money = Field(gt=0)
 
 
 class SignOffIn(BaseModel):
@@ -200,6 +202,10 @@ class Missed(BaseModel):
 
 class FinishIn(BaseModel):
     summary: str = Field(min_length=1)
+
+
+class RunFailureIn(BaseModel):
+    reason: str = Field(min_length=1)
 
 
 class FailureIn(BaseModel):

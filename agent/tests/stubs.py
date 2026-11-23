@@ -39,48 +39,28 @@ def call(name: str, call_id: str, **args) -> AIMessage:
     )
 
 
-def decision_calls(claim_id: str, payout: float, pay: bool = True) -> list[AIMessage]:
-    """The calls that record an approval and, under the limit, pay it."""
-    calls = [
-        call(
-            "record_decision",
-            f"d-{claim_id}",
-            claim_id=claim_id,
-            decision="approve",
-            payout=payout,
-            reason="The flight was canceled for crew reasons.",
-            policy_section="Section 3, Trip Delay",
-        )
-    ]
-    if pay:
-        calls.append(
-            call("pay_claim", f"p-{claim_id}", claim_id=claim_id, amount=payout)
-        )
-    return calls
+def decision_call(claim_id: str, payout: float) -> AIMessage:
+    """The call that records an approval. The claim agent has no pay tool."""
+    return call(
+        "record_decision",
+        f"d-{claim_id}",
+        decision="approve",
+        payout=payout,
+        reason="The flight was canceled for crew reasons.",
+        policy_section="Section 3, Trip Delay",
+    )
 
 
 def claim_script(claim_id: str, payout: float) -> list[AIMessage]:
-    """Read the claim and the two sections, then decide and pay."""
+    """Read the claim and two sections, then record an approval."""
     return [
-        call("get_claim", f"1-{claim_id}", claim_id=claim_id),
-        call("get_policy", f"2-{claim_id}", policy_id="POL-2001"),
-        call("get_claim_history", f"3-{claim_id}", customer_id="CUS-3001"),
+        call("get_claim", f"1-{claim_id}"),
+        call("get_policy", f"2-{claim_id}"),
+        call("get_claim_history", f"3-{claim_id}"),
         call("list_sections", f"4-{claim_id}"),
-        call(
-            "read_section",
-            f"5-{claim_id}",
-            claim_id=claim_id,
-            document="policy-wording",
-            number=3,
-        ),
-        call(
-            "read_section",
-            f"6-{claim_id}",
-            claim_id=claim_id,
-            document="claims-manual",
-            number=10,
-        ),
-        *decision_calls(claim_id, payout, pay=payout <= 1000),
+        call("read_section", f"5-{claim_id}", document="policy-wording", number=3),
+        call("read_section", f"6-{claim_id}", document="claims-manual", number=10),
+        decision_call(claim_id, payout),
         AIMessage(content="Approved."),
     ]
 

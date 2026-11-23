@@ -1,32 +1,59 @@
 # Status
 
-The pilot is built (backend, dashboard, agent, end-to-end tests), and so is the harness build from `docs/PLAN_HARNESS.md` (backend, agents, dashboard, end-to-end tests, documents). The one open item is the full live run of five claims, which stopped when the model's token quota ran out (see "Live runs so far").
+The pilot is built (backend, dashboard, agent, end-to-end tests), and so is the harness build from `docs/PLAN_HARNESS.md` (backend, agents, dashboard, end-to-end tests, documents). The agent code was then restructured after the review in `docs/HUMAN_REVIEW_HARNESS.md` (see "After the review"). The one open item is the full live run of five claims, which has not completed because the model's token quota ran out (see "Live runs so far").
 
 ## Built
 
 - `backend/`: FastAPI and SQLite. The database file `backend/undercover.db` is created and seeded from `data/` on first start. Delete it to reset the queue. `UNDERCOVER_DB` overrides the path.
+  - Money is a `Decimal` in code and whole cents in the database (`payout_cents`, `amount_cents`, see `backend/money.py`). On the wire it is still a number with two decimals. A database made before this change has the old columns: delete `backend/undercover.db` to reseed.
   - Reads: the queue, a claim in full, a policy, a customer's claim history, the handlers and the two instruction files (`/api/instructions/queue` and `/api/instructions/claim`).
   - Documents: `GET /api/documents` lists the sections of the policy wording and the claims manual. `POST /api/claims/{id}/reads` returns one section and records that it was read. `GET /api/claims/{id}/reads` lists what was read, oldest first. Only these two documents can be read.
   - Workflow: start a claim, record the agent's steps, record a decision, pay a claim, and sign off a claim. A payout over $1,000 moves the claim to `awaiting_sign_off`, and the backend refuses any payment until a handler signs off.
-  - Runs: `POST /api/runs` starts a run with a cap (a new run stops the old one and fails its in-progress claims). `PUT /api/runs/{id}/todos` replaces the to-do list. `POST /api/runs/{id}/claims` starts a claim and refuses a claim beyond the cap. `GET /api/runs/{id}/missed` lists what the run has missed. `POST /api/runs/{id}/finish` refuses to finish while a claim is missed. `GET /api/runs/current` returns the latest run, or null.
+  - Runs: `POST /api/runs` starts a run with a cap (a new run stops the old one and fails its in-progress claims). `GET /api/runs/{id}` returns one run. `PUT /api/runs/{id}/todos` replaces the to-do list. `POST /api/runs/{id}/claims` starts a claim and refuses a claim beyond the cap. `GET /api/runs/{id}/missed` lists what the run has missed. `POST /api/runs/{id}/finish` refuses to finish while a claim is missed. `POST /api/runs/{id}/failure` ends a running run as `failed` and keeps the reason as its summary. `GET /api/runs/current` returns the latest run, or null.
   - Failures: `POST /api/claims/{id}/failure` records a failure, writes a `error` step and sends the claim back to `waiting`. A second failure moves it to the fifth state, `left_for_handler`.
-- `agent/`: two agents on one model.
-  - The queue agent (`agent/queue_agent.py`) starts a run, writes the to-do list, picks the order and hands each claim to a claim agent through `work_claim`. It finishes with a summary, and the backend refuses to finish while a claim within the cap is missed.
-  - The claim agent (`agent/claim.py`) is fresh for each claim. Tools: `get_claim`, `get_policy`, `get_claim_history`, `list_sections`, `read_section`, `record_decision`, `pay_claim`. It reads the sections it needs, not whole documents. A model error is retried twice, then the claim is failed through the backend.
-  - `agent/client.py` is the shared backend client. Neither agent has a sign-off tool.
-- `dashboard/`: React and Vite, with hash routes. The queue (`#/`) shows the current run (its cap, each to-do item and, when finished, the summary) above five state counts that filter the list. The claim page (`#/claims/<id>`) shows the claim, its policy, the customer's earlier claims, the decision, the payment, the agent's steps (a failure is labelled "Problem"), the sections the agent read, a note for a claim left for a handler and, when a claim awaits sign-off, a sign-off panel. The instructions page (`#/instructions`) is read only and shows both agents' instructions. The pages refresh by themselves while there is work in flight.
+- `agent/`: two agents on one model, in six modules.
+  - `agent/api.py`: the only module that names a backend path or the base URL (`UNDERCOVER_API_URL`, default `http://localhost:8000`). One function per endpoint, one shared `httpx.Client`, and it raises `ApiError` on an HTTP error.
+  - `agent/tools.py`: all eleven tools. The claim agent's tools (`get_claim`, `get_policy`, `get_claim_history`, `list_sections`, `read_section`, `record_decision`) take their claim from `ClaimContext` in `runtime.context`, so none takes a claim, policy or customer id from the model. The queue agent's tools (`write_todos`, `list_waiting_claims`, `work_claim`, `check_queue`, `finish_run`) take the run from `RunContext`. Nobody has a pay or sign-off tool.
+  - `agent/harness.py`: `build_agent` (retry, step recording, tool errors as text), `work_claim` (start, run a fresh claim agent, fail the claim if still in progress, pay an approved payout that is clear to pay) and `run_queue` (a run that ends without finishing is marked `failed` with the reason). Steps are recorded by middleware, and the retry settings live here.
+  - `agent/report.py`: the one-line report of a claim. `agent/llm.py`: the watsonx.ai model. `agent/main.py`: argument parsing only; `--cap` must be at least 1, and `.env` is loaded without overriding the environment.
+  - The queue agent starts a run, writes the to-do list, picks the order and hands each claim to a claim agent through `work_claim`. It finishes with a summary, and the backend refuses to finish while a claim within the cap is missed. The claim agent is fresh for each claim and reads the sections it needs, not whole documents. A model error is retried twice, then the claim is failed through the backend.
+- `dashboard/`: React and Vite, with hash routes. All backend calls and the `/api` base live in `dashboard/src/api.ts`. The queue (`#/`) shows the current run (its cap, each to-do item and, when finished, the summary, or the reason when the run failed) above five state counts that filter the list. The claim page (`#/claims/<id>`) shows the claim, its policy, the customer's earlier claims, the decision, the payment, the agent's steps (a failure is labelled "Problem"), the sections the agent read, a note for a claim left for a handler and, when a claim awaits sign-off, a sign-off panel. The instructions page (`#/instructions`) is read only and shows both agents' instructions. The pages refresh by themselves while there is work in flight.
 - `e2e/`: Playwright tests. They start their own backend (port 8001) and dashboard (port 5174) and call no model. They cover the five states, the instructions page, the run panel, the cap of 2, a claim that fails once and then twice, and the sections read.
 
 ## Run it
 
 - `backend/README.md` has the short version, including how to reset the queue.
 - `npm run dev` starts the backend on port 8000 and the dashboard on port 5173.
-- `npm run agent -- --cap 5` runs the queue agent, which works at most five claims. `npm run agent -- CLM-1001 CLM-1002` works the named claims (the named claims win over `--cap`). It needs the backend running and the watsonx.ai settings in `.env`.
+- `npm run agent -- --cap 5` runs the queue agent, which works at most five claims. `npm run agent -- CLM-1001 CLM-1002` works the named claims (the named claims win over `--cap`). It needs the backend running and the watsonx.ai settings in `.env`. Set `UNDERCOVER_API_URL` to point it at another backend, such as `http://127.0.0.1:8001`.
 - `npm run check` runs every check, end-to-end tests included.
 - To reset the queue, stop `npm run dev` and delete `backend/undercover.db`.
 
+## After the review
+
+`docs/HUMAN_REVIEW_HARNESS.md` found structure problems in the agent code. Each issue held against the code, and all are fixed:
+
+- Issue 1: `agent/api.py` owns the 22 paths and the base URL, which `UNDERCOVER_API_URL` can change. The old `agent/client.py`, `agent/claim.py` and `agent/queue_agent.py` are gone.
+- Issue 2: `agent/api.py` raises `ApiError` and reuses one `httpx.Client`. A `wrap_tool_call` middleware turns an API error into text for the model, and nothing else checks for an error string. Steps and failures are no longer thrown away: a refused step or failure raises.
+- Issue 3: tools, harness, report, model and command line are separate modules, steps are recorded by `after_model` and `wrap_tool_call` middleware, and the closure is replaced by `context_schema` with `ToolRuntime`.
+- Issue 4: a claim agent's tools take the claim from its context and look up the policy and customer from it.
+- Issue 5: the backend already enforced `amount == payout`, so a model could not pay a wrong amount. The model no longer has a pay tool, and `work_claim` in the harness pays the recorded payout of an approved claim that is clear to pay. Money is `Decimal` in the agent and whole cents in the backend.
+- Issue 6: a run whose queue agent raises or stops without finishing is marked `failed` with the reason (`POST /api/runs/{id}/failure`) and the dashboard shows it. The run is read by its id (`GET /api/runs/{id}`). `thread_id` is only a tag on steps. The traceback of a failed claim or run is logged. `--cap` must be at least 1. `.env` no longer overrides the environment. The "try 1 of 2" wording is gone from the report, and the agent keeps no copy of the backend's to-do statuses in its report code.
+- Issue 7: both instructions are rewritten as a goal, what the agent can do and what done looks like. Paying is no longer in them. The queue instruction no longer scripts the order of steps.
+
+The backend and dashboard were checked for the same classes of problem. Money was a float in the backend and is fixed. The dashboard already kept every `fetch` in `dashboard/src/api.ts`, and the `/api` base is now one constant there. No module in the backend or dashboard returns errors as strings.
+
+## Known gaps
+
+- The to-do status is a plain string in `agent/tools.py`, so the backend, which owns the list of statuses, is the one that refuses a bad one. The model sees that refusal as text, and the instruction names the four statuses.
+- The live run has not been repeated since the restructure (see below). The new modules are covered by stub-model tests only.
+- Instructions were rewritten as goals but not tuned against a live model. Expect the granite model to need a few trial runs to follow them as well as it followed the scripts.
+- The dashboard types money as a `number`. It only displays amounts and does no arithmetic on them.
+- Claim amounts (`amount_claimed`, item amounts, `trip_cost`, `amount_paid`) stay JSON numbers inside the seeded rows and become `Decimal` only when the backend sends them. Decisions and payments, the money the agent moves, are stored in cents.
+- The report line no longer says which try failed, so the queue agent sees only `back in the queue` or `left for a handler`.
+
 ## Live runs so far
 
+- After the restructure, `npm run agent -- --cap 5` on a fresh database could not run: the first model call was refused with `token_quota_reached` (HTTP 403). The run was marked `failed` with that reason, the dashboard shows it, and all 25 claims stayed `waiting`. This is the first live check of the run failure path. The quota resets next month, and the live run of five claims is still to do.
 - Claim agent on CLM-1001 with `ibm/granite-4-h-small`: it read sections 3 and 10 of the wording and sections 4 and 6 of the manual, and recorded an approval of $420.00. It never called `pay_claim`, so the report said payment pending. No tuning was done.
 - Queue agent with `--cap 1`: it wrote a to-do list covering all 25 claims, not only the one it would work, and worked exactly one claim (CLM-1001). The other 24 stayed `waiting` in the backend. Its summary said the claim was paid although the earlier run on the same claim had not paid it. No tuning was done.
 - Queue agent with `--cap 5` on a fresh database, `ibm/granite-4-h-small`: **incomplete.** The watsonx.ai Lite plan's monthly token quota ran out (`token_quota_reached`, HTTP 403) about four minutes in, so the run did not finish. No tuning was done and the run was not repeated. What happened before that:

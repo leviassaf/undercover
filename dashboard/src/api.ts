@@ -7,7 +7,7 @@ export type Status =
 export type DecisionKind = "approve" | "decline" | "refer";
 export type StepKind = "tool_call" | "tool_result" | "message" | "error";
 export type TodoStatus = "todo" | "in_progress" | "done" | "left_for_handler";
-export type RunStatus = "running" | "finished" | "stopped";
+export type RunStatus = "running" | "finished" | "stopped" | "failed";
 
 export interface ClaimSummary {
   claim_id: string;
@@ -132,10 +132,12 @@ export interface Run {
   todos: Todo[];
 }
 
+const API = "/api";
+
 async function request(path: string, init?: RequestInit): Promise<Response> {
-  const response = await fetch(path, init);
+  const response = await fetch(`${API}${path}`, init);
   if (!response.ok) {
-    throw new Error(`${path} returned ${String(response.status)}`);
+    throw new Error(`${API}${path} returned ${String(response.status)}`);
   }
   return response;
 }
@@ -148,26 +150,23 @@ async function getText(path: string): Promise<string> {
   return (await request(path)).text();
 }
 
-export const getClaims = () => getJson<ClaimSummary[]>("/api/claims");
-export const getClaim = (id: string) =>
-  getJson<ClaimDetail>(`/api/claims/${id}`);
-export const getSteps = (id: string) =>
-  getJson<Step[]>(`/api/claims/${id}/steps`);
-export const getReads = (id: string) =>
-  getJson<Read[]>(`/api/claims/${id}/reads`);
-export const getCurrentRun = () => getJson<Run | null>("/api/runs/current");
-export const getPolicy = (id: string) => getJson<Policy>(`/api/policies/${id}`);
+export const getClaims = () => getJson<ClaimSummary[]>("/claims");
+export const getClaim = (id: string) => getJson<ClaimDetail>(`/claims/${id}`);
+export const getSteps = (id: string) => getJson<Step[]>(`/claims/${id}/steps`);
+export const getReads = (id: string) => getJson<Read[]>(`/claims/${id}/reads`);
+export const getCurrentRun = () => getJson<Run | null>("/runs/current");
+export const getPolicy = (id: string) => getJson<Policy>(`/policies/${id}`);
 export const getHistory = (customerId: string) =>
-  getJson<ClaimHistory>(`/api/customers/${customerId}/claim-history`);
-export const getHandlers = () => getJson<Handler[]>("/api/handlers");
-export const getQueueInstructions = () => getText("/api/instructions/queue");
-export const getClaimInstructions = () => getText("/api/instructions/claim");
+  getJson<ClaimHistory>(`/customers/${customerId}/claim-history`);
+export const getHandlers = () => getJson<Handler[]>("/handlers");
+export const getQueueInstructions = () => getText("/instructions/queue");
+export const getClaimInstructions = () => getText("/instructions/claim");
 
 export async function signOff(
   claimId: string,
   handlerId: string,
 ): Promise<void> {
-  await request(`/api/claims/${claimId}/sign-off`, {
+  await request(`/claims/${claimId}/sign-off`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ handler_id: handlerId }),

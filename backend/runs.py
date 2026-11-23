@@ -12,6 +12,7 @@ from backend.models import (
     Missed,
     Run,
     RunClaimIn,
+    RunFailureIn,
     RunIn,
     Status,
     TodoItem,
@@ -111,6 +112,12 @@ def get_current_run(db: Db) -> Run | None:
     return run_of(db, row["id"]) if row else None
 
 
+@router.get("/api/runs/{run_id}", operation_id="get_run")
+def get_run(run_id: int, db: Db) -> Run:
+    """Get a run by its id, with its to-do list."""
+    return run_of(db, run_id)
+
+
 @router.put("/api/runs/{run_id}/todos", operation_id="write_todos")
 def write_todos(run_id: int, body: TodosIn, db: Db) -> Run:
     """Replace the to-do list of a run."""
@@ -165,6 +172,18 @@ def finish_run(run_id: int, body: FinishIn, db: Db) -> Run:
         "UPDATE runs SET status = 'finished', summary = ?, finished_at = ?"
         " WHERE id = ?",
         (body.summary, now(), run_id),
+    )
+    db.commit()
+    return run_of(db, run_id)
+
+
+@router.post("/api/runs/{run_id}/failure", operation_id="fail_run")
+def fail_run(run_id: int, body: RunFailureIn, db: Db) -> Run:
+    """End a running run as failed and keep the reason as its summary."""
+    running_run(db, run_id)
+    db.execute(
+        "UPDATE runs SET status = 'failed', summary = ?, finished_at = ? WHERE id = ?",
+        (body.reason, now(), run_id),
     )
     db.commit()
     return run_of(db, run_id)

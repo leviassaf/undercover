@@ -193,3 +193,25 @@ def test_steps_come_back_oldest_first(client: TestClient) -> None:
         json={"thread_id": "t", "kind": "message", "text": ""},
     )
     assert missing.status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("amount", "stored"), [(420.0, 42000), (0.1, 10), (1000.01, 100001), (33.335, 3334)]
+)
+def test_money_is_stored_in_whole_cents(
+    client: TestClient, amount: float, stored: int
+) -> None:
+    start(client)
+    assert decide(client, amount).status_code == 200
+    with closing(connect()) as db:
+        row = db.execute("SELECT payout_cents FROM decisions").fetchone()
+    assert row["payout_cents"] == stored
+
+
+def test_a_payout_survives_the_round_trip_without_drift(client: TestClient) -> None:
+    start(client)
+    decide(client, 0.1 + 0.2)
+    claim = client.get(f"/api/claims/{CLAIM}").json()
+    assert claim["decision"]["payout"] == 0.3
+    assert pay(client, 0.3).status_code == 200
+    assert client.get(f"/api/claims/{CLAIM}").json()["payment"]["amount"] == 0.3

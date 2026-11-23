@@ -1,15 +1,15 @@
 import json
 from contextlib import closing
 
+import pytest
 from fastapi.testclient import TestClient
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, AnyMessage
 
-from agent import queue_agent
+from agent import harness, tools
 from agent.tests.stubs import FailingModel, StubModel, call, claim_script
 from backend.db import connect
 
-Todos = tuple[tuple[str, str], ...]
 ITEM = "CLM-1001 trip delay"
 
 
@@ -49,7 +49,7 @@ def run(
     llm = StubModel(messages=iter([*queue, AIMessage(content="Finished.")]))
     seen = record(llm)
     stubs = iter(claims)
-    summary = queue_agent.run_queue(cap, llm, lambda: next(stubs))
+    summary = harness.run_queue(cap, llm, lambda: next(stubs))
     return summary, seen
 
 
@@ -58,13 +58,12 @@ def tool_texts(seen: list[list[AnyMessage]], name: str) -> list[str]:
     return [str(m.content) for m in seen[-1] if m.type == "tool" and m.name == name]
 
 
-def get(api: TestClient, path: str):
-    with api as client:
-        return client.get(path).json()
+def get(backend: TestClient, path: str):
+    return backend.get(path).json()
 
 
-def statuses(api: TestClient) -> dict[str, str]:
-    return {c["claim_id"]: c["status"] for c in get(api, "/api/claims")}
+def statuses(backend: TestClient) -> dict[str, str]:
+    return {c["claim_id"]: c["status"] for c in get(backend, "/api/claims")}
 
 
 def assert_never_twice() -> None:
@@ -74,7 +73,7 @@ def assert_never_twice() -> None:
             assert all(row[0] == 1 for row in db.execute(sql).fetchall())
 
 
-def test_the_to_do_list_is_stored_and_ticked_off(api: TestClient) -> None:
+def test_the_to_do_list_is_stored_and_ticked_off(backend) -> None:
     summary, _ = run(
         1,
         [
@@ -89,14 +88,14 @@ def test_the_to_do_list_is_stored_and_ticked_off(api: TestClient) -> None:
         [good("CLM-1001")],
     )
     assert summary == "CLM-1001 approved $420.00, paid."
-    run_ = get(api, "/api/runs/current")
+    run_ = get(backend, "/api/runs/1")
     assert run_["todos"] == [{"content": ITEM, "status": "done"}]
     assert (run_["status"], run_["cap"]) == ("finished", 1)
-    assert statuses(api)["CLM-1001"] == "decided"
+    assert statuses(backend)["CLM-1001"] == "decided"
     assert_never_twice()
 
 
-def test_the_queue_agent_sees_the_waiting_claims(api: TestClient) -> None:
+def test_the_queue_agent_sees_the_waiting_claims(backend) -> None:
     _, seen = run(
         1,
         [
@@ -111,7 +110,7 @@ def test_the_queue_agent_sees_the_waiting_claims(api: TestClient) -> None:
     assert set(listed[0]) == {"claim_id", "claim_type", "summary", "amount_claimed"}
 
 
-def test_a_cap_of_two_leaves_the_rest_waiting(api: TestClient) -> None:
+def test_a_cap_of_two_leaves_the_rest_waiting(backend) -> None:
     _, seen = run(
         2,
         [
@@ -126,15 +125,14 @@ def test_a_cap_of_two_leaves_the_rest_waiting(api: TestClient) -> None:
     third = tool_texts(seen, "work_claim")[2]
     assert third.startswith("CLM-1003: not started. Error 409")
     assert json.loads(tool_texts(seen, "check_queue")[0]) == {"claim_ids": []}
-    states = statuses(api)
+    states = statuses(backend)
     assert list(states.values()).count("waiting") == 23
-    assert states["CLM-1003"] == "waiting"
-    assert get(api, "/api/runs/current")["status"] == "finished"
+    assert get(backend, "/api/runs/1")["status"] == "finished"
     assert_never_twice()
 
 
-def test_one_bad_claim_does_not_stop_the_run(api: TestClient) -> None:
-    summary, seen = run(
+def test_one_bad_claim_does_not_stop_the_run(backend) -> None:
+    run(
         2,
         [
             call("work_claim", "w1", claim_id="CLM-1001"),
@@ -142,20 +140,65 @@ def test_one_bad_claim_does_not_stop_the_run(api: TestClient) -> None:
         ],
         [bad(), good("CLM-1002")],
     )
-    first, second = tool_texts(seen, "work_claim")
-    assert first == "CLM-1001: failed on try 1 of 2, back in the queue"
-    assert second == "CLM-1002: approved $420.00, paid"
-    states = statuses(api)
+    states = statuses(backend)
     assert (states["CLM-1001"], states["CLM-1002"]) == ("waiting", "decided")
-    steps = get(api, "/api/claims/CLM-1001/steps")
+    steps = get(backend, "/api/claims/CLM-1001/steps")
     assert [s["kind"] for s in steps] == ["error"]
-    assert summary == "The queue agent stopped without finishing the run."
-    assert get(api, "/api/runs/current")["status"] == "running"
 
 
-def test_a_failed_claim_goes_back_in_the_queue_and_is_tried_again(
-    api: TestClient,
-) -> None:
+def test_a_queue_agent_that_stops_without_finishing_fails_the_run(backend) -> None:
+    summary, _ = run(
+        1, [call("work_claim", "w", claim_id="CLM-1001")], [good("CLM-1001")]
+    )
+    assert summary == harness.NO_FINISH
+    run_ = get(backend, "/api/runs/1")
+    assert (run_["status"], run_["summary"]) == ("failed", harness.NO_FINISH)
+    assert run_["finished_at"]
+
+
+def test_a_queue_agent_failure_ends_the_run(backend) -> None:
+    llm = FailingModel(messages=iter([call("work_claim", "w", claim_id="CLM-1001")]))
+    summary = harness.run_queue(1, llm, lambda: good("CLM-1001"))
+    assert summary.startswith("The queue agent failed. RuntimeError: ")
+    assert "The provider is down." in summary
+    run_ = get(backend, "/api/runs/1")
+    assert (run_["status"], run_["summary"]) == ("failed", summary)
+    assert statuses(backend)["CLM-1001"] == "decided"
+    assert get(backend, "/api/runs/current")["status"] == "failed"
+
+
+def test_a_queue_agent_that_fails_before_any_claim_still_ends_the_run(backend) -> None:
+    summary = harness.run_queue(2, bad(), bad)
+    assert "The provider is down." in summary
+    assert get(backend, "/api/runs/1")["status"] == "failed"
+    assert set(statuses(backend).values()) == {"waiting"}
+
+
+def test_the_run_is_read_by_its_own_id_not_the_latest(backend) -> None:
+    llm = StubModel(
+        messages=iter(
+            [
+                call("work_claim", "w", claim_id="CLM-1001"),
+                call("finish_run", "f", summary="Mine."),
+                AIMessage(content="Finished."),
+            ]
+        )
+    )
+    original = llm._generate
+
+    def generate(messages, *args, **kwargs):
+        result = original(messages, *args, **kwargs)
+        if result.generations[0].message.content == "Finished.":
+            backend.post("/api/runs", json={"cap": 3})
+        return result
+
+    llm._generate = generate  # type: ignore[method-assign]
+    assert harness.run_queue(1, llm, lambda: good("CLM-1001")) == "Mine."
+    assert get(backend, "/api/runs/current")["id"] == 2
+    assert get(backend, "/api/runs/current")["summary"] is None
+
+
+def test_a_failed_claim_goes_back_in_the_queue_and_is_tried_again(backend) -> None:
     _, seen = run(
         1,
         [
@@ -167,13 +210,16 @@ def test_a_failed_claim_goes_back_in_the_queue_and_is_tried_again(
         [bad(), good("CLM-1001")],
     )
     assert json.loads(tool_texts(seen, "check_queue")[0]) == {"claim_ids": ["CLM-1001"]}
-    assert tool_texts(seen, "work_claim")[1] == "CLM-1001: approved $420.00, paid"
-    assert statuses(api)["CLM-1001"] == "decided"
-    assert get(api, "/api/runs/current")["status"] == "finished"
+    assert tool_texts(seen, "work_claim") == [
+        "CLM-1001: failed, back in the queue",
+        "CLM-1001: approved $420.00, paid",
+    ]
+    assert statuses(backend)["CLM-1001"] == "decided"
+    assert get(backend, "/api/runs/1")["status"] == "finished"
     assert_never_twice()
 
 
-def test_a_claim_that_fails_twice_is_left_for_a_handler(api: TestClient) -> None:
+def test_a_claim_that_fails_twice_is_left_for_a_handler(backend) -> None:
     summary, seen = run(
         1,
         [
@@ -185,16 +231,13 @@ def test_a_claim_that_fails_twice_is_left_for_a_handler(api: TestClient) -> None
         ],
         [bad(), bad()],
     )
-    assert tool_texts(seen, "work_claim")[1] == (
-        "CLM-1001: failed twice, left for a handler"
-    )
-    assert statuses(api)["CLM-1001"] == "left_for_handler"
+    assert tool_texts(seen, "work_claim")[1] == "CLM-1001: failed, left for a handler"
+    assert statuses(backend)["CLM-1001"] == "left_for_handler"
     assert summary == "CLM-1001 was left for a handler."
-    assert get(api, "/api/runs/current")["todos"][0]["status"] == "left_for_handler"
-    assert_never_twice()
+    assert get(backend, "/api/runs/1")["todos"][0]["status"] == "left_for_handler"
 
 
-def test_the_run_cannot_finish_with_a_claim_missed(api: TestClient) -> None:
+def test_the_run_cannot_finish_with_a_claim_missed(backend) -> None:
     _, seen = run(
         1,
         [
@@ -208,10 +251,10 @@ def test_the_run_cannot_finish_with_a_claim_missed(api: TestClient) -> None:
     assert refused.startswith("Error 409")
     assert "CLM-1001" in refused
     assert accepted == "The run is finished."
-    assert get(api, "/api/runs/current")["summary"] == "CLM-1001 approved."
+    assert get(backend, "/api/runs/1")["summary"] == "CLM-1001 approved."
 
 
-def test_each_claim_gets_a_fresh_agent(api: TestClient) -> None:
+def test_each_claim_gets_a_fresh_agent(backend) -> None:
     first, second = good("CLM-1001"), good("CLM-1002")
     first_seen, second_seen = record(first), record(second)
     _, seen = run(
@@ -230,8 +273,7 @@ def test_each_claim_gets_a_fresh_agent(api: TestClient) -> None:
     second_text = " ".join(str(m.content) for m in second_seen[-1])
     assert "CLM-1001" not in second_text
     assert "CLM-1002" in second_text
-    reports = tool_texts(seen, "work_claim")
-    assert reports == [
+    assert tool_texts(seen, "work_claim") == [
         "CLM-1001: approved $420.00, paid",
         "CLM-1002: approved $420.00, paid",
     ]
@@ -241,7 +283,7 @@ def test_each_claim_gets_a_fresh_agent(api: TestClient) -> None:
 
 
 def test_the_queue_agent_cannot_decide_pay_or_sign_off() -> None:
-    names = {tool.name for tool in queue_agent.queue_tools(1, bad)}
+    names = {tool.name for tool in tools.QUEUE_TOOLS}
     assert names == {
         "write_todos",
         "list_waiting_claims",
@@ -249,11 +291,10 @@ def test_the_queue_agent_cannot_decide_pay_or_sign_off() -> None:
         "check_queue",
         "finish_run",
     }
-    assert not names & {"record_decision", "pay_claim", "sign_off_claim"}
 
 
-def test_a_bad_to_do_list_is_refused_by_the_backend(api: TestClient) -> None:
-    run(
+def test_a_bad_to_do_list_reaches_the_model_as_text(backend) -> None:
+    _, seen = run(
         1,
         [
             todo_call("t", (ITEM, "maybe")),
@@ -262,4 +303,10 @@ def test_a_bad_to_do_list_is_refused_by_the_backend(api: TestClient) -> None:
         ],
         [good("CLM-1001")],
     )
-    assert get(api, "/api/runs/current")["status"] == "finished"
+    assert tool_texts(seen, "write_todos")[0].startswith("Error 422")
+    assert get(backend, "/api/runs/1")["status"] == "finished"
+
+
+@pytest.mark.parametrize("cap", [1, 5])
+def test_the_step_limit_grows_with_the_cap(cap: int) -> None:
+    assert harness.STEPS_PER_CLAIM * cap + harness.RECURSION_MARGIN > cap

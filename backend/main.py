@@ -4,6 +4,7 @@ import json
 import sqlite3
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from decimal import Decimal
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -28,6 +29,7 @@ from backend.models import (
     Step,
     StepIn,
 )
+from backend.money import from_cents, to_cents
 
 CLAIM_INSTRUCTIONS = Path(__file__).parent / "instructions_claim.md"
 QUEUE_INSTRUCTIONS = Path(__file__).parent / "instructions_queue.md"
@@ -48,14 +50,30 @@ def decision_of(db: sqlite3.Connection, claim_id: str) -> Decision | None:
     row = db.execute(
         "SELECT * FROM decisions WHERE claim_id = ?", (claim_id,)
     ).fetchone()
-    return Decision(**row) if row else None
+    if row is None:
+        return None
+    return Decision(**{**row, "payout": from_cents(row["payout_cents"])})
 
 
 def payment_of(db: sqlite3.Connection, claim_id: str) -> Payment | None:
     row = db.execute(
         "SELECT * FROM payments WHERE claim_id = ?", (claim_id,)
     ).fetchone()
-    return Payment(**row) if row else None
+    if row is None:
+        return None
+    return Payment(**{**row, "amount": from_cents(row["amount_cents"])})
+
+
+def summary_of(row: sqlite3.Row) -> ClaimSummary:
+    """Build a queue entry from a claim row joined with its decision."""
+    payout = row["payout_cents"]
+    return ClaimSummary(
+        **{
+            **json.loads(row["data"]),
+            **row,
+            "payout": None if payout is None else from_cents(payout),
+        }
+    )
 
 
 @app.get("/api/health", operation_id="health")
@@ -69,11 +87,11 @@ def list_claims(db: Db) -> list[ClaimSummary]:
     """List the claims queue with where each claim stands."""
     rows = db.execute(
         "SELECT c.claim_id, c.status, c.data, u.name AS customer_name,"
-        " d.decision, d.payout FROM claims c"
+        " d.decision, d.payout_cents FROM claims c"
         " JOIN customers u ON u.customer_id = json_extract(c.data, '$.customer_id')"
         " LEFT JOIN decisions d ON d.claim_id = c.claim_id ORDER BY c.position"
     ).fetchall()
-    return [ClaimSummary(**{**json.loads(row["data"]), **row}) for row in rows]
+    return [summary_of(row) for row in rows]
 
 
 @app.get("/api/claims/{claim_id}", operation_id="get_claim")
@@ -184,13 +202,20 @@ def record_decision(claim_id: str, body: DecisionIn, db: Db) -> ClaimStatus:
     """Record the decision on an in-progress claim."""
     if claim_row(db, claim_id)["status"] != "in_progress":
         raise conflict("Claim is not in progress")
-    payout = round(body.payout, 2)
+    payout = body.payout
     if body.decision != "approve" and payout != 0:
         raise conflict("Only an approval can have a payout")
     db.execute(
-        "INSERT INTO decisions (claim_id, decision, payout, reason, policy_section,"
-        " decided_at) VALUES (?, ?, ?, ?, ?, ?)",
-        (claim_id, body.decision, payout, body.reason, body.policy_section, now()),
+        "INSERT INTO decisions (claim_id, decision, payout_cents, reason,"
+        " policy_section, decided_at) VALUES (?, ?, ?, ?, ?, ?)",
+        (
+            claim_id,
+            body.decision,
+            to_cents(payout),
+            body.reason,
+            body.policy_section,
+            now(),
+        ),
     )
     status: Status = (
         "awaiting_sign_off" if payout > payout_approval_limit() else "decided"
@@ -201,7 +226,7 @@ def record_decision(claim_id: str, body: DecisionIn, db: Db) -> ClaimStatus:
 
 
 def release_payment(
-    db: sqlite3.Connection, claim_id: str, amount: float, released_by: str
+    db: sqlite3.Connection, claim_id: str, amount: Decimal, released_by: str
 ) -> Payment:
     decision = decision_of(db, claim_id)
     if decision is None or decision.decision != "approve":
@@ -210,12 +235,12 @@ def release_payment(
         raise conflict("Payment is blocked until a handler signs off")
     if payment_of(db, claim_id):
         raise conflict("Claim has already been paid")
-    if round(amount, 2) != decision.payout:
+    if amount != decision.payout:
         raise conflict("Amount does not match the approved payout")
     payment = Payment(amount=decision.payout, paid_at=now(), released_by=released_by)
     db.execute(
         "INSERT INTO payments VALUES (?, ?, ?, ?)",
-        (claim_id, payment.amount, payment.paid_at, payment.released_by),
+        (claim_id, to_cents(payment.amount), payment.paid_at, payment.released_by),
     )
     return payment
 
@@ -242,9 +267,10 @@ def sign_off_claim(claim_id: str, body: SignOffIn, db: Db) -> ClaimStatus:
         raise conflict("Handler cannot sign off payouts over the limit")
     if row["status"] != "awaiting_sign_off":
         raise conflict("Claim is not waiting for sign-off")
-    payout = db.execute(
-        "SELECT payout FROM decisions WHERE claim_id = ?", (claim_id,)
-    ).fetchone()["payout"]
+    cents = db.execute(
+        "SELECT payout_cents FROM decisions WHERE claim_id = ?", (claim_id,)
+    ).fetchone()["payout_cents"]
+    payout = from_cents(cents)
     db.execute(
         "UPDATE decisions SET signed_off_by = ?, signed_off_at = ? WHERE claim_id = ?",
         (body.handler_id, now(), claim_id),

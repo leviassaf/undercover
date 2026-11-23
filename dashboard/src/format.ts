@@ -32,6 +32,7 @@ export const RUN_LABELS: Record<RunStatus, string> = {
   running: "Working",
   finished: "Finished",
   stopped: "Stopped",
+  failed: "Failed",
 };
 
 export const STATUSES = Object.keys(STATUS_LABELS) as Status[];

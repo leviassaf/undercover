@@ -231,3 +231,26 @@ def test_a_new_run_leaves_decided_claims_alone(client: TestClient) -> None:
     decide(client, 420.0)
     start_run(client)
     assert status_of(client) == "decided"
+
+
+def test_get_a_run_by_its_id(client: TestClient) -> None:
+    first = start_run(client, 2).json()
+    start_run(client, 3)
+    assert client.get(f"/api/runs/{first['id']}").json()["status"] == "stopped"
+    assert client.get("/api/runs/2").json()["cap"] == 3
+    assert client.get("/api/runs/99").status_code == 404
+
+
+def test_a_run_can_be_failed_once_with_a_reason(client: TestClient) -> None:
+    run_id = start_run(client).json()["id"]
+    run = client.post(f"/api/runs/{run_id}/failure", json={"reason": "Quota."}).json()
+    assert (run["status"], run["summary"]) == ("failed", "Quota.")
+    assert run["finished_at"]
+    again = client.post(f"/api/runs/{run_id}/failure", json={"reason": "Again."})
+    assert again.status_code == 409
+    missing = client.post("/api/runs/99/failure", json={"reason": "x"})
+    assert missing.status_code == 404
+    empty = client.post(f"/api/runs/{run_id}/failure", json={"reason": ""})
+    assert empty.status_code == 422
+    finish = client.post(f"/api/runs/{run_id}/finish", json={"summary": "Late."})
+    assert finish.status_code == 409

@@ -134,6 +134,17 @@ it("shows the summary only when the run is finished", async () => {
   expect(within(panel).getByText("Summary")).toBeDefined();
 });
 
+it("shows the reason for a failed run as a problem", async () => {
+  const failed = { ...RUN, status: "failed", summary: "The quota ran out." };
+  stubApi({ ...ROUTES, "/api/runs/current": failed });
+  render(<Queue />);
+  const panel = await screen.findByLabelText("Current run");
+  expect(await within(panel).findByText("The quota ran out.")).toBeDefined();
+  expect(within(panel).getByText("Failed")).toBeDefined();
+  expect(within(panel).getByText("Problem")).toBeDefined();
+  expect(within(panel).queryByText("Summary")).toBeNull();
+});
+
 it("does not show a summary for a stopped run", async () => {
   const stopped = { ...RUN, status: "stopped", summary: "Old text." };
   stubApi({ ...ROUTES, "/api/runs/current": stopped });

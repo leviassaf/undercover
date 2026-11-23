@@ -4,6 +4,7 @@ import json
 import os
 import sqlite3
 from collections.abc import Iterator
+from decimal import Decimal
 from pathlib import Path
 
 DATA_DIR = Path(__file__).parent.parent / "data"
@@ -32,7 +33,7 @@ CREATE TABLE IF NOT EXISTS handlers (
 CREATE TABLE IF NOT EXISTS decisions (
     claim_id TEXT PRIMARY KEY,
     decision TEXT NOT NULL,
-    payout REAL NOT NULL,
+    payout_cents INTEGER NOT NULL,
     reason TEXT NOT NULL,
     policy_section TEXT NOT NULL,
     decided_at TEXT NOT NULL,
@@ -41,7 +42,7 @@ CREATE TABLE IF NOT EXISTS decisions (
 );
 CREATE TABLE IF NOT EXISTS payments (
     claim_id TEXT PRIMARY KEY,
-    amount REAL NOT NULL,
+    amount_cents INTEGER NOT NULL,
     paid_at TEXT NOT NULL,
     released_by TEXT NOT NULL
 );
@@ -98,10 +99,10 @@ def read_json(name: str) -> list[dict]:
     return json.loads((DATA_DIR / name).read_text(encoding="utf-8"))
 
 
-def payout_approval_limit() -> float:
+def payout_approval_limit() -> Decimal:
     """Return the payout above which a handler must sign off."""
-    company = json.loads((DATA_DIR / "company.json").read_text(encoding="utf-8"))
-    return company["payout_approval_limit"]
+    text = (DATA_DIR / "company.json").read_text(encoding="utf-8")
+    return json.loads(text, parse_float=Decimal)["payout_approval_limit"]
 
 
 def connect() -> sqlite3.Connection:
