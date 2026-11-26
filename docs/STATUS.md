@@ -24,9 +24,10 @@ The pilot is built (backend, dashboard, agent, end-to-end tests), and so is the 
 
 - `backend/README.md` has the short version, including how to reset the queue.
 - `npm run dev` starts the backend on port 8000 and the dashboard on port 5173.
-- `npm run agent -- --cap 5` runs the queue agent, which works at most five claims. `npm run agent -- CLM-1001 CLM-1002` works the named claims (the named claims win over `--cap`). It needs the backend running and the watsonx.ai settings in `.env`. Set `UNDERCOVER_API_URL` to point it at another backend, such as `http://127.0.0.1:8001`.
+- `npm run agent -- --cap 5` runs the queue agent, which works at most five claims. `npm run agent -- CLM-1001 CLM-1002` works the named claims (the named claims win over `--cap`). It needs the backend running and `OPENROUTER_API_KEY` in `.env`. Set `UNDERCOVER_API_URL` to point it at another backend, such as `http://127.0.0.1:8001`.
 - `npm run check` runs every check, end-to-end tests included.
 - To reset the queue, stop `npm run dev` and delete `backend/undercover.db`.
+- Do not start a queue run while a single claim is being worked with `npm run agent -- CLM-...`. A new run fails every claim that is in progress, including that one, so the single-claim run would be left with a claim it is still working.
 
 ## The model
 
@@ -59,6 +60,8 @@ The backend and dashboard were checked for the same classes of problem. Money wa
 - The dashboard types money as a `number`. It only displays amounts and does no arithmetic on them.
 - Claim amounts (`amount_claimed`, item amounts, `trip_cost`, `amount_paid`) stay JSON numbers inside the seeded rows and become `Decimal` only when the backend sends them. Decisions and payments, the money the agent moves, are stored in cents.
 - The report line no longer says which try failed, so the queue agent sees only `back in the queue` or `left for a handler`.
+- More than the cap could start at once in `POST /api/runs/{id}/claims`. Before the fix, six simultaneous starts with a cap of 2 let more than two claims in. The queue agent's tool calls from one model turn run in parallel (LangGraph's `ToolNode` uses an executor), so this could happen live. The cap check is now one statement, and `test_simultaneous_starts_cannot_pass_the_cap` covers it in `npm run check`. No live run has shown it.
+- Two simultaneous starts of the same waiting claim can both succeed, so two agents could work one claim. This predates the cap fix. The waiting check runs outside the write, so a fix would make the status change conditional on `status = 'waiting'`.
 
 ## Live runs so far
 
