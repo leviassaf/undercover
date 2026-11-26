@@ -137,19 +137,21 @@ def start_run_claim(run_id: int, body: RunClaimIn, db: Db) -> ClaimStatus:
     run = running_run(db, run_id)
     if claim_row(db, body.claim_id)["status"] != "waiting":
         raise conflict("Claim is not waiting")
-    known = db.execute(
-        "SELECT 1 FROM run_claims WHERE run_id = ? AND claim_id = ?",
-        (run_id, body.claim_id),
-    ).fetchone()
-    started = db.execute(
-        "SELECT COUNT(*) FROM run_claims WHERE run_id = ?", (run_id,)
-    ).fetchone()[0]
-    if not known and started >= run.cap:
-        raise conflict(f"The run has already started its cap of {run.cap} claims")
-    db.execute(
-        "INSERT OR IGNORE INTO run_claims (run_id, claim_id) VALUES (?, ?)",
-        (run_id, body.claim_id),
+    # One statement checks the cap and records the claim, so concurrent starts
+    # cannot both pass the check. A claim already in the run conflicts instead.
+    cursor = db.execute(
+        "INSERT INTO run_claims (run_id, claim_id)"
+        " SELECT ?, ? WHERE (SELECT COUNT(*) FROM run_claims WHERE run_id = ?) < ?"
+        " ON CONFLICT DO NOTHING",
+        (run_id, body.claim_id, run_id, run.cap),
     )
+    if cursor.rowcount == 0:
+        known = db.execute(
+            "SELECT 1 FROM run_claims WHERE run_id = ? AND claim_id = ?",
+            (run_id, body.claim_id),
+        ).fetchone()
+        if not known:
+            raise conflict(f"The run has already started its cap of {run.cap} claims")
     set_status(db, body.claim_id, "in_progress")
     db.commit()
     return ClaimStatus(claim_id=body.claim_id, status="in_progress")

@@ -1,3 +1,5 @@
+import threading
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -75,6 +77,24 @@ def test_the_cap(client: TestClient) -> None:
     assert start(client, run_id, "CLM-1002").status_code == 200
     assert start(client, run_id, "CLM-1003").status_code == 409
     assert status_of(client, "CLM-1003") == "waiting"
+
+
+def test_simultaneous_starts_cannot_pass_the_cap(client: TestClient) -> None:
+    run_id = start_run(client, 2).json()["id"]
+    claims = [f"CLM-{1001 + i}" for i in range(6)]
+    barrier = threading.Barrier(len(claims), timeout=10)
+    codes: dict[str, int] = {}
+
+    def go(claim_id: str) -> None:
+        barrier.wait()
+        codes[claim_id] = start(client, run_id, claim_id).status_code
+
+    threads = [threading.Thread(target=go, args=(c,)) for c in claims]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert sorted(codes.values()) == [200, 200, 409, 409, 409, 409]
 
 
 def test_a_claim_that_is_not_waiting_cannot_be_started_in_a_run(
