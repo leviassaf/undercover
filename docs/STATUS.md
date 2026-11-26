@@ -1,6 +1,6 @@
 # Status
 
-The pilot is built (backend, dashboard, agent, end-to-end tests), and so is the harness build from `docs/PLAN_HARNESS.md` (backend, agents, dashboard, end-to-end tests, documents). The agent code was then restructured after the review in `docs/HUMAN_REVIEW_HARNESS.md` (see "After the review"). The one open item is the full live run of five claims, which has not completed because the model's token quota ran out (see "Live runs so far").
+The pilot is built (backend, dashboard, agent, end-to-end tests), and so is the harness build from `docs/PLAN_HARNESS.md` (backend, agents, dashboard, end-to-end tests, documents). The agent code was then restructured after the review in `docs/HUMAN_REVIEW_HARNESS.md` (see "After the review"). The model then moved from watsonx.ai to OpenRouter, because the watsonx.ai quota ran out (see "The model" and `docs/PLAN_OPENROUTER.md`).
 
 ## Built
 
@@ -15,7 +15,7 @@ The pilot is built (backend, dashboard, agent, end-to-end tests), and so is the 
   - `agent/api.py`: the only module that names a backend path or the base URL (`UNDERCOVER_API_URL`, default `http://localhost:8000`). One function per endpoint, one shared `httpx.Client`, and it raises `ApiError` on an HTTP error.
   - `agent/tools.py`: all eleven tools. The claim agent's tools (`get_claim`, `get_policy`, `get_claim_history`, `list_sections`, `read_section`, `record_decision`) take their claim from `ClaimContext` in `runtime.context`, so none takes a claim, policy or customer id from the model. The queue agent's tools (`write_todos`, `list_waiting_claims`, `work_claim`, `check_queue`, `finish_run`) take the run from `RunContext`. Nobody has a pay or sign-off tool.
   - `agent/harness.py`: `build_agent` (retry, step recording, tool errors as text), `work_claim` (start, run a fresh claim agent, fail the claim if still in progress, pay an approved payout that is clear to pay) and `run_queue` (a run that ends without finishing is marked `failed` with the reason). Steps are recorded by middleware, and the retry settings live here.
-  - `agent/report.py`: the one-line report of a claim. `agent/llm.py`: the watsonx.ai model. `agent/main.py`: argument parsing only; `--cap` must be at least 1, and `.env` is loaded without overriding the environment.
+  - `agent/report.py`: the one-line report of a claim. `agent/llm.py`: the OpenRouter model. `agent/main.py`: argument parsing only; `--cap` must be at least 1, and `.env` is loaded without overriding the environment.
   - The queue agent starts a run, writes the to-do list, picks the order and hands each claim to a claim agent through `work_claim`. It finishes with a summary, and the backend refuses to finish while a claim within the cap is missed. The claim agent is fresh for each claim and reads the sections it needs, not whole documents. A model error is retried twice, then the claim is failed through the backend.
 - `dashboard/`: React and Vite, with hash routes. All backend calls and the `/api` base live in `dashboard/src/api.ts`. The queue (`#/`) shows the current run (its cap, each to-do item and, when finished, the summary, or the reason when the run failed) above five state counts that filter the list. The claim page (`#/claims/<id>`) shows the claim, its policy, the customer's earlier claims, the decision, the payment, the agent's steps (a failure is labelled "Problem"), the sections the agent read, a note for a claim left for a handler and, when a claim awaits sign-off, a sign-off panel. The instructions page (`#/instructions`) is read only and shows both agents' instructions. The pages refresh by themselves while there is work in flight.
 - `e2e/`: Playwright tests. They start their own backend (port 8001) and dashboard (port 5174) and call no model. They cover the five states, the instructions page, the run panel, the cap of 2, a claim that fails once and then twice, and the sections read.
@@ -27,6 +27,15 @@ The pilot is built (backend, dashboard, agent, end-to-end tests), and so is the 
 - `npm run agent -- --cap 5` runs the queue agent, which works at most five claims. `npm run agent -- CLM-1001 CLM-1002` works the named claims (the named claims win over `--cap`). It needs the backend running and the watsonx.ai settings in `.env`. Set `UNDERCOVER_API_URL` to point it at another backend, such as `http://127.0.0.1:8001`.
 - `npm run check` runs every check, end-to-end tests included.
 - To reset the queue, stop `npm run dev` and delete `backend/undercover.db`.
+
+## The model
+
+The agent ran on watsonx.ai (`ibm/granite-4-h-small`) until the Lite plan's monthly token quota ran out. It now runs on OpenRouter through `ChatOpenAI` (`agent/llm.py`, plan in `docs/PLAN_OPENROUTER.md`):
+
+- The default is `deepseek/deepseek-v4.1-flash` with `reasoning_effort="low"`. `MODEL_NAME` overrides it and is used exactly as written. The old `watsonx/` prefix is no longer stripped.
+- The only setting is `OPENROUTER_API_KEY`. The client does not retry (`max_retries=0`) and times out after 120 seconds, so `ModelRetryMiddleware` in the harness is the only retry layer. That middleware retries every error, so a wrong key (401) or an empty balance (402) is tried three times before the claim or run fails with the reason.
+- Course files that still describe watsonx.ai and were left alone: `AGENTS.md`, `setup/INSTRUCTIONS.md`, `setup/setup.ipynb` and `labs/week1day4.ipynb`. The watsonx.ai packages (`langchain-ibm`, `ibm-watsonx-ai`) stay in `pyproject.toml` because the two notebooks import them. The product does not use them.
+- The live runs below that name `ibm/granite-4-h-small` were on the earlier model. They are kept because they show the run failure path working.
 
 ## After the review
 
@@ -46,7 +55,7 @@ The backend and dashboard were checked for the same classes of problem. Money wa
 
 - The to-do status is a plain string in `agent/tools.py`, so the backend, which owns the list of statuses, is the one that refuses a bad one. The model sees that refusal as text, and the instruction names the four statuses.
 - The live run has not been repeated since the restructure (see below). The new modules are covered by stub-model tests only.
-- Instructions were rewritten as goals but not tuned against a live model. Expect the granite model to need a few trial runs to follow them as well as it followed the scripts.
+- Instructions were rewritten as goals but not tuned against a live model. Expect a model to need a few trial runs to follow them as well as it followed the scripts.
 - The dashboard types money as a `number`. It only displays amounts and does no arithmetic on them.
 - Claim amounts (`amount_claimed`, item amounts, `trip_cost`, `amount_paid`) stay JSON numbers inside the seeded rows and become `Decimal` only when the backend sends them. Decisions and payments, the money the agent moves, are stored in cents.
 - The report line no longer says which try failed, so the queue agent sees only `back in the queue` or `left for a handler`.

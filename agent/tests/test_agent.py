@@ -2,38 +2,69 @@ import os
 from decimal import Decimal
 
 import pytest
+from pydantic import SecretStr
 
 from agent import api, harness, llm, main, report
 from agent.api import ApiError
 
 
 @pytest.fixture
-def watsonx_settings(monkeypatch) -> dict[str, object]:
-    """Replace ChatWatsonx with a fake that records the settings it gets."""
+def openrouter_settings(monkeypatch) -> dict[str, object]:
+    """Replace ChatOpenAI with a fake that records the settings it gets."""
     settings: dict[str, object] = {}
-    monkeypatch.setattr(llm, "ChatWatsonx", lambda **kwargs: settings.update(kwargs))
-    monkeypatch.setenv("WATSONX_URL", "https://eu-de.ml.cloud.ibm.com")
-    monkeypatch.setenv("WATSONX_PROJECT_ID", "test-project")
-    monkeypatch.setenv("WATSONX_API_KEY", "test-key")
+    monkeypatch.setattr(llm, "ChatOpenAI", lambda **kwargs: settings.update(kwargs))
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
     return settings
 
 
-def test_model_default(watsonx_settings, monkeypatch) -> None:
+def test_model_default(openrouter_settings, monkeypatch) -> None:
     monkeypatch.delenv("MODEL_NAME", raising=False)
     llm.model()
-    assert watsonx_settings["model_id"] == "ibm/granite-4-h-small"
-    assert watsonx_settings["project_id"] == "test-project"
-    assert watsonx_settings["max_completion_tokens"] == llm.WATSONX_MAX_TOKENS
+    key = openrouter_settings.pop("api_key")
+    assert isinstance(key, SecretStr)
+    assert key.get_secret_value() == "test-key"
+    assert openrouter_settings == {
+        "model": "deepseek/deepseek-v4.1-flash",
+        "base_url": "https://openrouter.ai/api/v1",
+        "max_completion_tokens": llm.MAX_TOKENS,
+        "timeout": llm.TIMEOUT,
+        "max_retries": 0,
+        "reasoning_effort": "low",
+    }
 
 
 @pytest.mark.parametrize(
-    "name",
-    ["watsonx/meta-llama/llama-3-3-70b-instruct", "meta-llama/llama-3-3-70b-instruct"],
+    "name", ["openrouter/free", "ibm-granite/granite-4.2-8b", "deepseek/x:free"]
 )
-def test_model_name(watsonx_settings, monkeypatch, name) -> None:
+def test_model_name_is_used_as_written(openrouter_settings, monkeypatch, name) -> None:
     monkeypatch.setenv("MODEL_NAME", name)
     llm.model()
-    assert watsonx_settings["model_id"] == "meta-llama/llama-3-3-70b-instruct"
+    assert openrouter_settings["model"] == name
+
+
+def test_an_empty_model_name_means_the_default(
+    openrouter_settings, monkeypatch
+) -> None:
+    monkeypatch.setenv("MODEL_NAME", "")
+    llm.model()
+    assert openrouter_settings["model"] == llm.DEFAULT_MODEL
+
+
+def test_a_missing_key_is_named(openrouter_settings, monkeypatch) -> None:
+    monkeypatch.delenv("OPENROUTER_API_KEY")
+    with pytest.raises(KeyError, match="OPENROUTER_API_KEY"):
+        llm.model()
+
+
+def test_the_real_client_talks_to_openrouter_in_chat_completions(monkeypatch) -> None:
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    monkeypatch.delenv("MODEL_NAME", raising=False)
+    client = llm.model()
+    assert client.openai_api_base == llm.OPENROUTER_URL
+    assert client.max_retries == 0
+    assert not client._use_responses_api({})
+    assert client._default_params["max_completion_tokens"] == llm.MAX_TOKENS
+    assert client._default_params["reasoning_effort"] == "low"
 
 
 def test_main_works_the_named_claims(backend, monkeypatch, capsys) -> None:
