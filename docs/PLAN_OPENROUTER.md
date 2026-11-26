@@ -103,11 +103,11 @@ Searched for `watsonx`, `ibm`, `granite`, `MODEL_NAME`, `openrouter`, `openai`, 
 
 ### Phase 5: live runs (spends credit, approved by the student)
 
-- [ ] **Cap 1 first.** Stop `npm run dev`, delete `backend/undercover.db`, start `npm run dev` as a background command, then `npm run agent -- --cap 1`. Check that the first call is accepted (the `max_completion_tokens` question above), and that the claim has a decision, a payout, a reason of two or three sentences with a policy section, a trail of steps, and a payment where the rule allows one.
-- [ ] **Then cap 5.** Reseed the same way and run `npm run agent -- --cap 5`. Watch the queue, the run panel and each claim page. Check the other 20 claims stay `waiting`, no claim has two decisions or two payments, and a payout over $1,000 is `awaiting_sign_off` and unpaid.
-- [ ] Check the credit used on the OpenRouter key before and after, and record it.
-- [ ] Record the result in `docs/STATUS.md`, including anything the model got wrong, with no prompt tuning. Delete `backend/undercover.db` afterwards.
-- [ ] If the model fails in a new way, add a stub-model test for it, as `docs/PROCESS.md` asks.
+- [x] **Cap 1 first.** Stop `npm run dev`, delete `backend/undercover.db`, start `npm run dev` as a background command, then `npm run agent -- --cap 1`. Check that the first call is accepted (the `max_completion_tokens` question above), and that the claim has a decision, a payout, a reason of two or three sentences with a policy section, a trail of steps, and a payment where the rule allows one.
+- [x] **Then cap 5.** Reseed the same way and run `npm run agent -- --cap 5`. Watch the queue, the run panel and each claim page. Check the other 20 claims stay `waiting`, no claim has two decisions or two payments, and a payout over $1,000 is `awaiting_sign_off` and unpaid.
+- [x] Check the credit used on the OpenRouter key before and after, and record it.
+- [x] Record the result in `docs/STATUS.md`, including anything the model got wrong, with no prompt tuning. Delete `backend/undercover.db` afterwards.
+- [x] If the model fails in a new way, add a stub-model test for it, as `docs/PROCESS.md` asks.
 
 ## Risks
 

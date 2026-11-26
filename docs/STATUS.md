@@ -1,6 +1,6 @@
 # Status
 
-The pilot is built (backend, dashboard, agent, end-to-end tests), and so is the harness build from `docs/PLAN_HARNESS.md` (backend, agents, dashboard, end-to-end tests, documents). The agent code was then restructured after the review in `docs/HUMAN_REVIEW_HARNESS.md` (see "After the review"). The model then moved from watsonx.ai to OpenRouter, because the watsonx.ai quota ran out (see "The model" and `docs/PLAN_OPENROUTER.md`).
+The pilot is built (backend, dashboard, agent, end-to-end tests), and so is the harness build from `docs/PLAN_HARNESS.md` (backend, agents, dashboard, end-to-end tests, documents). The agent code was then restructured after the review in `docs/HUMAN_REVIEW_HARNESS.md` (see "After the review"). The model then moved from watsonx.ai to OpenRouter, because the watsonx.ai quota ran out (see "The model" and `docs/PLAN_OPENROUTER.md`). The full live run of five claims has now completed on OpenRouter (see "Live runs so far").
 
 ## Built
 
@@ -54,15 +54,21 @@ The backend and dashboard were checked for the same classes of problem. Money wa
 ## Known gaps
 
 - The to-do status is a plain string in `agent/tools.py`, so the backend, which owns the list of statuses, is the one that refuses a bad one. The model sees that refusal as text, and the instruction names the four statuses.
-- The live run has not been repeated since the restructure (see below). The new modules are covered by stub-model tests only.
-- Instructions were rewritten as goals but not tuned against a live model. Expect a model to need a few trial runs to follow them as well as it followed the scripts.
+- The live runs after the restructure were on one model, `deepseek/deepseek-v4.1-flash`, and one set of five claims. They check that the harness works, not how accurate the decisions are. Accuracy is for the evaluations in a later build.
+- Instructions were rewritten as goals and not tuned. The one live run of five claims followed them, but one run is not a trial of other models.
 - The dashboard types money as a `number`. It only displays amounts and does no arithmetic on them.
 - Claim amounts (`amount_claimed`, item amounts, `trip_cost`, `amount_paid`) stay JSON numbers inside the seeded rows and become `Decimal` only when the backend sends them. Decisions and payments, the money the agent moves, are stored in cents.
 - The report line no longer says which try failed, so the queue agent sees only `back in the queue` or `left for a handler`.
 
 ## Live runs so far
 
-- After the restructure, `npm run agent -- --cap 5` on a fresh database could not run: the first model call was refused with `token_quota_reached` (HTTP 403). The run was marked `failed` with that reason, the dashboard shows it, and all 25 claims stayed `waiting`. This is the first live check of the run failure path. The quota resets next month, and the live run of five claims is still to do.
+- **After the move to OpenRouter, `deepseek/deepseek-v4.1-flash`, no tuning.** The first call was accepted with `max_completion_tokens` and `reasoning_effort="low"`, so neither needed to be dropped.
+  - `--cap 1` on a fresh database: CLM-1001 was approved at $420.00 with a reason of three sentences and the figures right, with policy section "Section 3, Trip Delay". It was paid once, by the harness, for the recorded amount. The claim agent read 12 sections (wording 3, 1, 9, 10 and 12, manual 4 to 10) in 38 steps. The to-do list had one item, the run was `finished` with a summary, and the other 24 claims stayed `waiting`. It cost about $0.0015.
+  - `--cap 5` on a fresh database: the run finished in about two minutes and cost about $0.017. The queue agent chose the five largest claims. CLM-1003 was approved at $3,750.00 and CLM-1008 at $2,240.00, and both are `awaiting_sign_off` and unpaid, as the rule for a payout over $1,000.00 requires. CLM-1012, CLM-1015 and CLM-1016 were declined, each with a policy section. All five to-do items were `done`. No claim was paid, each claim has one decision, no step is an error, and the other 20 claims stayed `waiting`. The summary matches the backend: the same decisions and payouts, and it names the two claims that need sign-off. The run ended through `finish_run` after the missed-claims check.
+  - Not checked: whether the decisions are right. The answer key in `data/evals/` was not opened.
+  - Cost: the key's usage went from $0.5344 to $0.5525 over the two runs, about $0.018 in all.
+- The runs below are from the earlier model, `ibm/granite-4-h-small` on watsonx.ai.
+- After the restructure, `npm run agent -- --cap 5` on a fresh database could not run: the first model call was refused with `token_quota_reached` (HTTP 403). The run was marked `failed` with that reason, the dashboard shows it, and all 25 claims stayed `waiting`. This is the first live check of the run failure path. The quota resets next month. The five-claim run was then done on OpenRouter (above).
 - Claim agent on CLM-1001 with `ibm/granite-4-h-small`: it read sections 3 and 10 of the wording and sections 4 and 6 of the manual, and recorded an approval of $420.00. It never called `pay_claim`, so the report said payment pending. No tuning was done.
 - Queue agent with `--cap 1`: it wrote a to-do list covering all 25 claims, not only the one it would work, and worked exactly one claim (CLM-1001). The other 24 stayed `waiting` in the backend. Its summary said the claim was paid although the earlier run on the same claim had not paid it. No tuning was done.
 - Queue agent with `--cap 5` on a fresh database, `ibm/granite-4-h-small`: **incomplete.** The watsonx.ai Lite plan's monthly token quota ran out (`token_quota_reached`, HTTP 403) about four minutes in, so the run did not finish. No tuning was done and the run was not repeated. What happened before that:
