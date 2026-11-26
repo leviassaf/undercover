@@ -25,18 +25,25 @@ When asked to implement the plan, as in "Please implement the plan for the pilot
 
 1. Build it, with tests.
 2. Check every success criterion and fix whatever fails.
-3. Review the diff against `docs/CODE_STANDARDS.md`. Record each deviation in the phase of the plan, with the reason, or fix it. A green check is not a review, because no tool checks structure.
+3. Review the phase's changes, as described under "Reviewing" below, and fix what the review finds.
 4. Tick off its criteria in `docs/PLAN.md` and update `docs/STATUS.md`.
 5. Commit. The pre-commit hook runs the checks; if it fails, fix the problem and commit again.
 
-When the last phase is done, run `npm run check` and report the results.
+When the last phase is done, review the whole branch against `main` in the same way and fix what the review finds. Then run `npm run check` and report the results, including what the reviews found and what you changed.
+
+## Reviewing
+
+The checks show that the code works, but not that it is fit to merge, because no tool checks structure. Every code change gets a review before it is committed.
+
+- The reviewer is a fresh subagent that didn't write the code. Give it `docs/CODE_STANDARDS.md` and the diff, and ask it to review as a strict senior engineer deciding whether to merge the PR.
+- It checks every standard, in particular: one way to call each service, with each URL written once; modules that keep to their own job and don't borrow each other's helpers; the framework's own way of doing things over hand-rolled code; functions that do one job; and agent instructions written as goals.
+- Fix everything it would block the PR for before you commit. If you disagree with a finding, say so and give the reason, in the phase of the plan or in your report, instead of skipping it quietly.
 
 ## Rules
 
 - Add tests with each change. Tests never call a model; use a stub model.
 - Every failure path in the harness gets a stub-model test: a model that raises, a tool refused by the backend, a tool called with another claim's id, a run that ends without finishing.
-- Before each commit outside a plan, review the diff against `docs/CODE_STANDARDS.md` and record any deviation.
-- Outside a plan, commit each change once you have checked it.
+- Outside a plan, commit each change once you have checked it and reviewed it as described under "Reviewing".
 - Run `npm run check` before you hand work over.
 - Never use `git commit --no-verify`.
 - Never lower a threshold, turn off a rule or exclude a file to get a green run. If a rule looks wrong, stop and ask.
